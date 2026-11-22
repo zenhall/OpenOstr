@@ -1,0 +1,120 @@
+# robot v14 at P 8000 D 600 with flat soles, for policies fine-tuned from microduck's (docs/results/2026-11-08-md-p8000.md). Training
+# doesn't read this file, scripts/md_ft/v14_env.py is the recipe. This is the CPU env for evaluation and scripts/run_md.py --sim;
+# a policy's meta "config" names it. The model and the servo fit are those of configs/robot_v14_p8000_walk.yaml, the pose is the
+# crouch at hip roll 0, where the real soles are flat. reference false: no reference gait, action 0 is that pose.
+env: ref_walk
+model_dir: models/robot_v14_flat
+sim: {physics_dt: 0.002, control_period: 0.02}
+gait: {period: 0.45, duty: 0.6, swing_height: 0.015, height_offset: 0.008, hip_roll: 0.0, hip_roll_stance: 0.0, trunk_roll: 0.0, vx_max: 0.15}   # the reference table is unused, only its crouch counts
+actuator:
+  servo: em3
+  kp: 0.737
+  torque_limit: 0.3181
+  rated_torque: 0.074
+  no_load_speed: 12.6
+  damping: 0.06054
+  armature: 0.000506
+  frictionloss: 0.01941
+  deadband: 0.0
+  profile_acc: 0.0
+  # As configs/robot_v14_p8000_walk.yaml, except kp and frictionloss of hip_pitch, knee, ankle and neck: measured hanging 2026-11-10
+  # (scripts/foot_lift/slow_sweep.py, runs/servo_sweep/20261110-090125): 4.2-5.4 mN*m per % PWM and the PWM law read from the bus give kp
+  # 0.60-0.77 for the same servo everywhere, the fit had 0.33-0.74; friction 4-6 % PWM, 1.5-4x the fit's. Ankle kp: the mean torque constant
+  # (its load is too small to weigh). L and R averaged. Knee damping: the 20 to 40 deg/s sweep (runs/servo_sweep/20261110-123338) gives 0.031-0.038,
+  # the fit 0.0605; the other joints' damping is within 15 % of that sweep.
+  joints:
+    hip_roll: {kp: 0.691, damping: 0.04527, torque_limit: 0.1552, frictionloss: 0.02298, delay_extra: -0.0023}
+    hip_yaw: {kp: 0.8794, damping: 0.04608, torque_limit: 0.2079, frictionloss: 0.01963, delay_extra: 0.0115}
+    hip_pitch: {kp: 0.647, damping: 0.02977, torque_limit: 0.2175, frictionloss: 0.0226, delay_extra: 0.0075}
+    knee: {kp: 0.601, damping: 0.034, torque_limit: 0.3181, frictionloss: 0.0245, delay_extra: 0.0128}
+    ankle: {kp: 0.654, damping: 0.03096, torque_limit: 0.1727, frictionloss: 0.0244, delay_extra: 0.0049}
+    neck: {kp: 0.770, damping: 0.03375, torque_limit: 0.1575, frictionloss: 0.0338, delay_extra: 0.001}
+  # The sensor reads through the gears (joints rocked by hand, 2026-11-09), and what it reads gives like a spring: with every sagittal target
+  # held the robot's ankle encoders follow the trunk in phase, 0.18-0.35 per rad of pitch (runs/biped_real/20261110-004804). Free play gives 0.
+  backlash: {deg: 4.0, encoder: link, stiffness: 2.0}
+  servo_counts: true     # the servo's loop on its own 10-bit counts, nothing within one count of the goal (PWM 0 there on the bus)
+  dead_counts: 1
+  # Measured on the robot 2026-11-09 (scripts/foot_lift/tap_ring.py, runs/tap_test); md_v14_p5 was trained without any of it.
+  structure:      # what the encoders can't see, per leg, N*m/rad, N*m*s/rad: fitted to the trunk's ring with thighs clamped (3.29 Hz), shanks clamped (2.75 Hz), free (2.2 Hz, encoders frozen); x1.4 since the gears' spring above carries part of it
+    hip_pitch: {k: 0.463, c: 0.004}
+    knee: {k: 1.931, c: 0.01}
+    ankle: {k: 2.159, c: 0.015}
+    # sideways: fitted 2026-11-10 to the 2026-11-08 hip-roll floor chirp (P 16000, runs/servo_sysid/20261108-103913-*): the moving joint
+    # reaches 0.87-0.94 of its target and the trunk rolls 0.31-0.58 deg/deg rising to the robot's 4 Hz peak (robot 0.86-1.12, 0.30-0.61;
+    # without it 0.35 and 0.16 falling). Lightly damped. The far hip roll still moves 0.1-0.2 (robot 0.26-0.47). With it md_v14_m3@700
+    # falls sideways after its first steps at vx 0.15 as on the robot (2026-11-10), and still stands
+    hip_roll: {k: 0.35, c: 0.001}
+  friction_solref: [0.004, 1.0]                       # the gears hold: the clamped response is the same at P 8000 and P 16000. MuJoCo's default friction creeps
+  friction_solimp: [0.99, 0.9999, 0.001, 0.5, 2.0]
+body:
+  foot_friction: 0.8
+  contact_solref: [0.005, 1.0]     # 20 Shore A silicone pad, 2 mm: rocks at >= 228 N*m/rad for the two feet, so as good as rigid; this gives 10.7 (0.004 is the limit at 2 ms). The default 0.02 gives 1.0: the standing mode at 1.25 Hz instead of the robot's 2
+  measured:
+    head: {joint: neck_pitch, mass: 0.0988, com_from_axis: 0.051}     # weighed: all that the neck axis carries, neck servo included (CAD 105.4 g, 60.6 mm)
+    total_mass: 0.463
+    ballast: trunk_battery
+    com_shift: [-0.0015, 0.0]                                          # forward, left, m: the trunk rests at -3 deg with md_v14_p5, as on the robot
+# counts_per_rad: the EM-2030's position is 10 bits over 330 deg (0.322 deg; the bus shows steps of 3-4 of its 0.1 deg units), and so is its goal
+sensors: {counts_per_rad: 177.7905, gravity_noise: 0.015, gyro_noise: 0.03, gyro_bias: 0.02, imu_mount_deg: 8.0, joint_offset: 0.035}
+randomize:
+  kp_scale: [0.7, 1.4]
+  torque_scale: [0.8, 1.15]
+  damping_scale: [0.7, 1.5]
+  per_joint_servo: true
+  armature_scale: [0.5, 2.0]
+  frictionloss_scale: [0.5, 2.0]
+  mass_scale: [0.9, 1.1]
+  payload: {body: trunk_battery, mass: [0.045, 0.080], shift: [0.015, 0.01, 0.01], frame: trunk}
+  friction_scale: [0.5, 2.5]
+  floor_friction: true
+  delay: [0.02, 0.036]
+  deadband: [0.0, 0.01]
+  backlash_deg: [0.0, 1.0]
+task:
+  reference: false
+  free_rewards: true
+  clock_obs: false
+  cmd_vx: [0.0, 0.3]
+  cmd_change_prob: 0.0
+  random_phase_prob: 0.0
+  episode_seconds: 100.0
+  action_scale: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+  action_filter_alpha: 1.0
+  target_rate_limit: 0.0
+  push_vel: 0.3
+  push_interval: [3.0, 6.0]
+  stand_prob: 0.0
+  fall_tilt_deg: 70.0
+  fall_drop: 1.0
+reward:
+  air_time: 3.0
+  air_time_dense: true
+  air_time_min: 0.125
+  air_time_max: 0.3
+  air_time_cmd_min: 0.01
+  ang_track: 2.0
+  ang_track_sigma: 0.5
+  foot_clearance: 2.0
+  swing_height: 0.25
+  feet_height_lowest: true
+  swing_peak_target: 0.02
+  contact: 0.0
+  swing_threshold: 0.004
+  vx: 2.0
+  vx_sigma: 0.316
+  vy: 0.0
+  heading: 0.0
+  yaw_rate: 0.0
+  upright: 2.0
+  upright_sigma: 0.05
+  pose: 1.0
+  pose_std: [0.3, 0.05, 0.4, 0.4, 0.25, 0.5]
+  pose_std_stand: [0.1, 0.05, 0.15, 0.15, 0.1, 0.25]
+  body_ang_vel: 0.05
+  slip: 0.1
+  action_rate: 1.0
+  torque: 0.0
+  torque_ref: 0.1
+  alive: 0.0
+  fall: 0.0
+ppo: {n_envs: 1, n_steps: 1024, batch_size: 1024, n_epochs: 1, learning_rate: 0.0003, gamma: 0.99, gae_lambda: 0.95, ent_coef: 0.0, net_arch: [512, 256, 128], log_std_init: -2.3, total_timesteps: 0}

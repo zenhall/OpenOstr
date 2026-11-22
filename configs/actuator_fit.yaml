@@ -1,0 +1,30 @@
+source: scripts/fit_actuator.py
+logs: runs/swingup/*.csv
+candidate: E1
+seconds_per_episode: 5.0
+episodes: 5
+rms_deg: 1.667
+placeholder_rms_deg: 3.537
+kp: 12.5826
+theta_damping: 0.07623
+torque_limit: 0.3979
+delay_ms: 31
+sensitivity_rms_deg:
+  kp:
+  - 1.71
+  - 1.719
+  theta_damping:
+  - 1.8
+  - 2.341
+  torque_limit:
+  - 2.4
+  - 1.77
+  delay_ms:
+  - 2.502
+  - 2.259
+per_episode_rms_deg:
+  20260921-001413#1: 1.782
+  20260921-001842#1: 1.766
+  20260921-001936#1: 1.522
+  20260921-002029#1: 1.701
+  20260921-002118#1: 1.544

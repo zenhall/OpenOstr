@@ -1,0 +1,205 @@
+# Servo calibration of the biped, written by scripts/biped_servo_setup.py.
+# q (MJCF joint angle, rad) = sign * (count - zero) / counts_per_rad
+# counts_per_rad: 3000 counts / 300deg (EM-2030 datasheet, 0.1deg per count);
+# not yet checked on the robot.
+model: models/robot_v13/scene.xml
+servo: em3
+counts_per_rad: 572.9577951308232
+baud: 1000000
+port: /dev/cu.usbmodem5B790773241
+joints:
+  left_hip_yaw:
+    id: 11
+    zero: 1500
+    sign: -1
+    prepared: true
+    id_checked: true
+    zero_checked: true
+    lo: null
+    hi: null
+    axis:
+    - -1.0
+    - 0.0
+    - -0.0
+  left_hip_roll:
+    id: 12
+    zero: 1500
+    sign: -1
+    prepared: true
+    id_checked: true
+    zero_checked: true
+    lo: null
+    hi: null
+    axis:
+    - -0.0
+    - -0.0
+    - 1.0
+  left_hip_pitch:
+    id: 13
+    zero: 1500
+    sign: -1
+    prepared: true
+    id_checked: true
+    zero_checked: true
+    lo: null
+    hi: null
+    axis:
+    - 0.0
+    - -0.0
+    - 1.0
+  left_knee:
+    id: 14
+    zero: 1500
+    sign: 1
+    prepared: true
+    id_checked: true
+    zero_checked: true
+    lo: null
+    hi: null
+    axis:
+    - 0.0
+    - 0.0
+    - -1.0
+  left_ankle:
+    id: 15
+    zero: 1500
+    sign: -1
+    prepared: true
+    id_checked: true
+    zero_checked: true
+    lo: null
+    hi: null
+    axis:
+    - 0.0
+    - -0.0
+    - -1.0
+  right_hip_yaw:
+    id: 21
+    zero: 1500
+    sign: -1
+    prepared: true
+    id_checked: true
+    zero_checked: true
+    lo: null
+    hi: null
+    axis:
+    - -1.0
+    - 0.0
+    - -0.0
+  right_hip_roll:
+    id: 22
+    zero: 1500
+    sign: -1
+    prepared: true
+    id_checked: true
+    zero_checked: true
+    lo: null
+    hi: null
+    axis:
+    - 0.0
+    - 0.0
+    - 1.0
+  right_hip_pitch:
+    id: 23
+    zero: 1500
+    sign: -1
+    prepared: true
+    id_checked: true
+    zero_checked: true
+    lo: null
+    hi: null
+    axis:
+    - 0.0
+    - -0.0
+    - -1.0
+  right_knee:
+    id: 24
+    zero: 1500
+    sign: 1
+    prepared: true
+    id_checked: true
+    zero_checked: true
+    lo: null
+    hi: null
+    axis:
+    - 0.0
+    - 0.0
+    - -1.0
+  right_ankle:
+    id: 25
+    zero: 1500
+    sign: -1
+    prepared: true
+    id_checked: true
+    zero_checked: true
+    lo: null
+    hi: null
+    axis:
+    - -0.0
+    - -0.0
+    - 1.0
+  neck:
+    id: 31
+    zero: 1500
+    sign: -1
+    prepared: true
+    id_checked: true
+    zero_checked: true
+    lo: null
+    hi: null
+    axis:
+    - 0.0
+    - -0.0
+    - -1.0
+  neck_up:
+    id: 32
+    zero: 1500
+    sign: -1
+    prepared: true
+    id_checked: true
+    zero_checked: true
+    lo: null
+    hi: null
+    axis:
+    - 0.0
+    - -0.0
+    - 1.0
+  head_yaw:
+    id: 33
+    zero: 1500
+    sign: 1
+    prepared: true
+    id_checked: true
+    zero_checked: true
+    lo: null
+    hi: null
+    axis:
+    - 0.0
+    - 0.0
+    - 1.0
+  head_roll:
+    id: 34
+    zero: 1490
+    sign: 1
+    prepared: true
+    id_checked: true
+    zero_checked: true
+    lo: null
+    hi: null
+    axis:
+    - 0.0
+    - 1.0
+    - -0.0
+  mouth_up:
+    id: 35
+    zero: 1500
+    sign: -1
+    prepared: true
+    id_checked: true
+    zero_checked: true
+    lo: null
+    hi: null
+    axis:
+    - -1.0
+    - 0.0
+    - -0.0

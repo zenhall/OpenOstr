@@ -1,0 +1,114 @@
+# robot v13 with its neck pitch joint (2026-11-01): configs/robot_v13_walk.yaml (robot_v13_g1) with
+# - the policy driving an 11th joint, neck_pitch (models/robot_v13_neck, configs/robot15_neck.yaml):
+#   +-30 deg moves the centre of mass +-8 mm fore and aft, and swinging the head pushes back on
+#   the trunk; no reference for it (0, the CAD pose), action 1 = 30 deg, a loose pose term;
+# - the gait clock held while standing (task.stand_clock): robot_v13_g1 stood with its feet down
+#   but every leg joint swaying 2-7 deg at the clock's 2.25 Hz.
+# No torque penalty (user, 2026-11-01). Everything else as robot_v13_walk.yaml, whose notes follow.
+#
+# robot v13 on EM-2030 servos (2026-10-30): the balance recipe (configs/biped10_walk_balance.yaml,
+# biped10_balance_g1) on the new body and servos.
+#
+# Body: models/robot_v13 from configs/robot15.yaml: 386 g, COM 114 mm high, neck and head welded
+# at their CAD pose (the policy drives the 10 leg joints), feet 98 mm apart on their own soles,
+# 2.8 deg lower on the inside. The shell and battery sit behind the hips, so the balanced STAND
+# leans the legs back 17 deg (hip pitch 17.2, ankle 17.6) to put the COM over the soles.
+# Servos: EM-2030 at 7.4 V with P 24000 (user), from the datasheet and one bare servo
+# (configs/robot15.yaml actuator); nothing measured on a loaded joint yet, so the ranges are wide.
+# Kept from balance: gait reference + 1 rad residual, free rewards, standing at cmd 0, velocity
+# kicks, KL-adaptive learning rate, the 25 rad/s slew, our PPO settings.
+env: ref_walk
+model_dir: models/robot_v13_neck
+sim: {physics_dt: 0.002, control_period: 0.02, terrain_half_size: 4.0}   # floor +-4 m: 0.3 m/s x 12 s = 3.6 m
+gait:                    # the reference the action starts from (action 0 = follow it)
+  period: 0.45           # one left and one right step: 2.2 steps/s per foot
+  duty: 0.6              # 0.18 s swing per foot
+  swing_height: 0.02
+  height_offset: 0.012   # crouch: trunk 12 mm below STAND
+  hip_roll: 0.1          # rad, the legs rock the trunk over the stance foot
+  trunk_roll: 0.0
+  vx_max: 0.3
+# EM-2030, P 24000, 7.4 V: kp 1.2 N*m/rad, the 0.22 N*m clutch, 12.6 rad/s flat out (configs/robot15.yaml).
+actuator: {servo: em3, kp: 1.2, torque_limit: 0.22, rated_torque: 0.074, no_load_speed: 12.6, damping: 0.0175, armature: 0.0005, frictionloss: 0.01, deadband: 0.0}
+body: {foot_friction: 0.8}
+sensors: {counts_per_rad: 572.9577951308232, gravity_noise: 0.015, gyro_noise: 0.03, gyro_bias: 0.02, imu_mount_deg: 5.0, joint_offset: 0.035}
+randomize:
+  # Servo, per joint: kp 0.84-1.56 N*m/rad (2S pack 7.0-8.4 V, and the P -> PWM scale is read off
+  # one bare servo), torque 0.165-0.231 N*m (clutch, sag of the pack), damping x0.9-1.8 (the motor's
+  # own 0.021 plus the loop's D 150, unknown), armature 2.5e-4-1e-3 (the rotor is an estimate).
+  kp_scale: [0.7, 1.3]
+  torque_scale: [0.75, 1.05]
+  damping_scale: [0.9, 1.8]
+  per_joint_servo: true
+  armature_scale: [0.5, 2.0]
+  frictionloss_scale: [0.5, 2.0]
+  mass_scale: [0.9, 1.1]
+  # What the CAD lacks: the controller, IMU, wiring and screws (biped10: 31 g over its model),
+  # put on the battery, which moves about too.
+  payload: {body: trunk_battery, mass: [0.045, 0.080], shift: [0.015, 0.010, 0.010], frame: trunk}
+  friction_scale: [0.25, 1.25]   # 0.2-1.0
+  floor_friction: true
+  delay: [0.015, 0.040]
+  deadband: [0.0, 0.02]          # rad, per joint: 0-1.1 deg (P 24000 stops 0-0.3 deg short; the 2 deg gear backlash is not modelled)
+  terrain: {height: [0.0, 0.004], wavelength: [0.03, 0.10], flat_radius: 0.05}   # CPU only; the GPU floor is a plane
+task:
+  reference: true
+  free_rewards: true
+  ref_lead: 0.03
+  clock_obs: true
+  cmd_vx: [0.0, 0.3]
+  cmd_change_prob: 0.4
+  random_phase_prob: 0.7
+  episode_seconds: 12.0
+  action_scale: [1.0, 1.0, 1.0, 1.0, 1.0, 0.5236]   # legs as microduck's 1 rad; neck_pitch: its +-30 deg
+  action_filter_alpha: 1.0
+  target_rate_limit: 25.0
+  push_vel: 0.3
+  push_interval: [3.0, 6.0]
+  stand_prob: 0.25
+  stand_clock: hold              # the gait phase stops while the command is 0
+  heading_obs: true
+  heading_offset: 0.25
+  tilt_obs_tau: 1.0
+  fall_tilt_deg: 40.0
+  fall_drop: 0.035
+reward:
+  air_time: 3.0
+  air_time_min: 0.125
+  air_time_max: 0.3
+  air_time_cmd_min: 0.01
+  swing_peak: 2.0
+  swing_peak_target: 0.02
+  swing_lift: 2.0
+  feet_height_lowest: true
+  contact: 1.0
+  swing_threshold: 0.004
+  vx: 2.0
+  vx_sigma: 0.1
+  vy: 0.3
+  heading: 2.0
+  yaw_rate: 0.05
+  upright: 2.0
+  upright_sigma: 0.05
+  pose: 1.0
+  pose_std: [0.3, 0.05, 0.4, 0.4, 0.25, 0.5]          # neck: 17 deg costs 3 % of the term
+  pose_std_stand: [0.1, 0.05, 0.15, 0.15, 0.1, 0.25]  # neck: 17 deg costs 12 %
+  body_ang_vel: 0.05
+  slip: 0.1
+  action_rate: 1.0
+  torque: 0.0
+  torque_ref: 0.1
+  torque_sat: 0.0
+  impact: 0.0
+  alive: 0.5
+  fall: 5.0
+curriculum:
+  terms: [action_rate]
+  start: 10000000
+  end: 30000000
+  floor: 0.1
+  ramps:
+    stand_prob: [[0, 0.02], [150000000, 0.25]]
+    push_vel: [[0, 0.1], [150000000, 0.3]]
+ppo: {n_envs: 10, n_steps: 1024, batch_size: 2560, n_epochs: 5, learning_rate: 3.0e-4, gamma: 0.99, gae_lambda: 0.95, ent_coef: 0.0, target_kl: 0.03, net_arch: [512, 256, 128], log_std_init: -3.2, total_timesteps: 300000000,
+      lr_adapt: {kl: 0.01, min: 1.0e-5}}

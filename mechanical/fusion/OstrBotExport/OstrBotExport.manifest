@@ -1,0 +1,10 @@
+{
+  "autodeskProduct": "Fusion",
+  "type": "script",
+  "author": "OstrBot",
+  "description": {
+    "": "One-click MJCF export of the visible robot (ACDC4Robot layout) for scripts/build_biped_from_cad.py. Reads the design, changes nothing."
+  },
+  "supportedOS": "windows|mac",
+  "editEnabled": true
+}

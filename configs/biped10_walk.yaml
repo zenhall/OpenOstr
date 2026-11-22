@@ -1,0 +1,132 @@
+# 10-DOF biped (models/biped10) walking on a reference gait: ostrbot/walk_env.py.
+# The policy outputs a residual on ostrbot/gait.py's joint targets; scripts/run_biped.py
+# runs the same gait table and observation code on the robot.
+#
+# Model: export v7 with weighed masses (board 110 g, servos 6 g, PLA parts at solid density),
+# 231 g in all. Forward axis, IMU place and joint ranges are still the placeholders of
+# configs/biped10.yaml.
+
+env: ref_walk
+model_dir: models/biped10
+
+sim:
+  physics_dt: 0.002
+  control_period: 0.02            # 50 Hz policy; the ESP32 samples at the same rate
+
+gait:                             # ostrbot/gait.py GaitParams
+  # v1 (biped10_ref_v1: 0.45 s, 18 mm, no roll target) kept both feet within ~5 mm of the
+  # floor: a foot lifted without the trunk rocking first falls back in ~0.1 s (gait.py).
+  period: 0.40                    # s per full cycle -> 2.5 touchdowns/s per foot (was a 5-8 Hz shuffle)
+  duty: 0.62                      # each foot on the ground 62% of the cycle: 0.15 s swings
+  swing_height: 0.015             # m
+  height_offset: 0.008            # m, trunk lowered from STAND so the stance knee is bent
+  hip_roll: 0.0                   # rad; the joints that make the rocking are left to the policy
+  trunk_roll: 0.12                # rad (~7 deg), towards the stance foot at mid-swing
+  vx_max: 0.2                     # m/s, top of the precomputed table
+
+actuator:
+  # kp from the stage-1 pendulum fit on this servo model (configs/actuator_fit.yaml: 12.6,
+  # a second fit on small motions ~7); randomised over both. NOT the kp 1.0 of biped10.yaml.
+  kp: 9.0                         # N*m/rad
+  torque_limit: 0.216             # N*m, 6V stall from the datasheet (the pendulum fit says more)
+  rated_torque: 0.069             # N*m, 6V rated load, reporting only
+  no_load_speed: 17.9             # rad/s, reporting only
+  # Back-EMF: 6V stall / no-load speed. v1/v2 used 0.02 randomised to x2, i.e. a free speed
+  # as low as 5.4 rad/s, below the ~6.6 rad/s the swing knee needs (biped10_ref_v2b lagged).
+  damping: 0.012                  # N*m*s/rad
+  armature: 0.0005                # kg*m^2, PLACEHOLDER
+  frictionloss: 0.004             # N*m, PLACEHOLDER
+
+body:
+  foot_friction: 0.8
+
+sensors:
+  counts_per_rad: 217.29954896813445   # nominal 1024 counts / 270 deg, as configs/biped10_servos.yaml
+  gravity_noise: 0.015            # per-axis, unit vector
+  gyro_noise: 0.03                # rad/s
+  gyro_bias: 0.02                 # rad/s, left after the boot-time bias measurement
+  imu_mount_deg: 3.0              # IMU-to-trunk misalignment
+  joint_offset: 0.025             # rad, CAD-zero calibration error per joint (~1.4 deg)
+
+randomize:
+  kp_scale: [0.6, 1.4]            # per joint: 5.4 .. 12.6 N*m/rad
+  torque_scale: [0.8, 1.3]
+  damping_scale: [0.8, 1.5]       # 0.010 .. 0.018: free speed 12 .. 22 rad/s (bench 13.4 at ~5V)
+  armature_scale: [0.5, 2.0]
+  frictionloss_scale: [0.5, 2.0]
+  mass_scale: [0.9, 1.1]          # every body
+  # The circuit board: weighed 110 g, but its centre of mass is where the CAD's uniform
+  # plate puts it, not where the parts on it do.
+  payload: {body: board, mass: [0.105, 0.115], shift: [0.008, 0.008, 0.004]}
+  friction_scale: [0.6, 1.25]
+  delay: [0.020, 0.042]           # s, sample -> servo acting; the pendulum measured 31 ms twice
+
+task:
+  cmd_vx: [0.0, 0.18]             # m/s; stride per foot = vx * period * duty, 49 mm at 0.18
+  cmd_change_prob: 0.4            # one new command mid-episode
+  random_phase_prob: 0.7          # else start at phase 0: both feet down, left about to lift
+  episode_seconds: 10.0
+  # Residual range per leg joint, rad: hip_yaw, hip_roll, hip_pitch, knee, ankle.
+  # v2 (0.15, 0.3, 0.3, 0.3, 0.3) saturated the knee residual at -1 through every swing,
+  # cancelling the reference's knee bend: 5 mm of lift instead of 15. The sagittal
+  # residuals are now too small to veto a step; hip roll keeps its range for the rocking.
+  action_scale: [0.1, 0.3, 0.2, 0.15, 0.2]
+  ref_lead: 0.03                  # s, the reference is commanded this far ahead (WalkAction)
+  action_filter_alpha: 0.6
+  push_force: 0.25                # N, horizontal, on the trunk
+  push_duration: 0.1              # s
+  push_interval: [2.0, 5.0]       # s between pushes
+  # v3 saw only the yaw rate and drifted 50-120 deg in 10 s. The heading integrated from
+  # the IMU (walk_obs.HeadingEstimator, the same on the Mac) is now observed, and each
+  # episode starts up to heading_offset off, so correcting it is trained from step one.
+  heading_obs: true
+  heading_offset: 0.25            # rad
+  fall_tilt_deg: 40.0
+  fall_drop: 0.035                # m below walking height
+
+reward:
+  imitation: 1.0
+  imitation_sigma: 0.25           # exp(-sum(w * (q - q_ref)^2) / sigma)
+  imitation_joint_weights: [0.5, 0.3, 1.0, 1.0, 1.0]   # hip_yaw, hip_roll, hip_pitch, knee, ankle
+  feet_height: 2.0                # v2 1.0
+  feet_height_sigma: 0.008        # m
+  contact: 0.6
+  swing_threshold: 0.004          # m of reference lift before "this foot must be in the air"
+  vx: 1.5
+  vx_sigma: 0.05                  # m/s, on the speed averaged over one gait period
+  vy: 0.3
+  heading: 2.0                    # v1 1.0 drifted 90-160 deg in 10 s
+  upright: 0.5                    # pitch only while gait.trunk_roll is set
+  upright_sigma: 0.05
+  roll: 1.0                       # trunk roll tracking gait.trunk_roll
+  roll_sigma: 0.07                # rad
+  yaw_rate: 0.05                  # per (rad/s)^2
+  action_rate: 0.3
+  residual: 0.05
+  torque: 0.2
+  torque_ref: 0.147               # N*m, fixed normaliser
+  slip: 3.0                       # per m/s of sole speed while in contact
+  alive: 0.5
+  fall: 5.0
+
+# Training wheels (biped10_ref_v3b, now the default): a roll torque on the trunk towards
+# gait.trunk_roll, kp*(roll_ref - roll) - kd*roll_rate, faded 1 -> 0 over decay_steps by
+# the training script. Without it (v3a) the policy rocked +-11 deg and lifted one foot 5 mm,
+# the other 19; with it +-7 deg and 15/15 mm, as the reference asks. Never on the robot.
+assist:
+  kp: 1.0                         # N*m/rad
+  kd: 0.04                        # N*m*s/rad
+  decay_steps: 15000000
+
+ppo:
+  n_envs: 10
+  n_steps: 1024
+  batch_size: 2560
+  n_epochs: 5
+  learning_rate: 3.0e-4
+  gamma: 0.99
+  gae_lambda: 0.95
+  ent_coef: 0.0
+  net_arch: [128, 128]            # v1 [256, 256]: the PPO update was most of the wall time
+  log_std_init: -1.0
+  total_timesteps: 40000000

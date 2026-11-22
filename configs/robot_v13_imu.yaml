@@ -1,0 +1,14 @@
+# IMU chip axes -> trunk frame (x forward, y left, z up): v_trunk = R @ v_chip.
+# Written by scripts/run_biped.py imu; re-levelled standing on a table (was roll +6.6, pitch +5.4).
+measured: true
+date: '2026-11-05'
+chip_to_trunk:
+- - 0.99364
+  - 0.11119
+  - -0.01771
+- - 0.11141
+  - -0.99371
+  - 0.01149
+- - -0.01632
+  - -0.01339
+  - -0.99978

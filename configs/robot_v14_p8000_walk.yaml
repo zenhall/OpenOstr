@@ -1,0 +1,253 @@
+# robot v14 at P 8000 D 600 with flat soles (2026-11-08): configs/robot_v14_neck_back_side_walk.yaml with
+# - the servos at P 8000 D 600 acc 0 (deploy: run_biped/run_md --p 8000 --d 600 --acc 0 --dec 0), fitted per joint type
+#   on hanging sysid at small and large amplitude: runs/servo_sysid/fits/20261108-p8000-grav-*.json. Softer like microduck,
+#   whose compliance is in its servos where the encoder sees it: stiffness by body weight k/(m g h) 0.85-0.9 (hip yaw 1.7),
+#   microduck 0.54, ours at P 16000 2.0-2.3; damping over stiffness 0.06-0.08 s, microduck 0.095, P 16000 0.024.
+#   P 4000 was too soft: the gear friction stalls it (the knee doesn't follow +-3 deg); friction/kp is the dead zone.
+# - play +-1 deg at most beyond the encoder (the user: gear play under 2 deg in all, the structure has none); the wide
+#   play below (+-2.5-5) stood in for the structure's elasticity, which a dead zone can't reproduce.
+# - models/robot_v14_flat: the sole boxes levelled at hip roll 0 (cad.sole_level), where the robot stands flat; the
+#   CAD pad is 2.8 deg lower on the inside and the old model stood on its inner edges.
+# Everything else (gait, rewards, PPO) as side_walk, whose header follows.
+#
+# robot v14, paid for side motion, with the leg's looseness (2026-11-07): configs/robot_v14_neck_back_play_walk.yaml
+# with microduck's walking rewards ported where the body allows and the reference's hip roll off. Why: microduck
+# earns time in the air and a still trunk, which leaves side motion as the way to stay up; ft1 earned foot height
+# and the clock, and turning the trunk is the cheap way to get those (blocking ft1's trunk rotation costs it, blocking
+# its side motion doesn't; for microduck the other way round). docs/results/2026-11-07-robot-v14-side.md.
+#
+# This is the recipe of robot_v14_neck_back_side_ft4. How it got there (runs/biped_walk/<tag>/meta.json has each):
+# ft1@49971200 -> side_ft2@20M (from --init-log-std -2.8) -> side_ft3@80M (+pose_mean) -> side_ft4 (hip yaw's pose_mean_std
+# 0.1 -> 0.05, cap 4 -> 10). curriculum.ramps below are for a start from ft1; side_ft3 and side_ft4 went on from where
+# the previous run stood. From scratch it shuffles again by 14M (robot_v14_neck_back_side_g1, stopped).
+# - reward.air_time_dense: per foot and per step inside the window, as mjlab's feet_air_time. Ours paid per landing:
+#   the same ft1 gait earned 0.006 a step, mjlab's form 0.73.
+# - air_time 5, air_time_min 0.08 (mjlab: 3, 0.125): the air's share of the return as microduck's 20 % (17 % here at
+#   weight 5, 11 % at 3), and a window this body reaches. With the loose legs ft1's flights are 100-160 ms, microduck's
+#   208; 125 ms paid next to nothing and stepping lost to shuffling by 380-640 per episode.
+# - reward.ang_track 3, ang_track_sigma 1.5: mjlab's track_angular_velocity at zero turn command, all three trunk rates.
+#   mjlab's 2 and 0.5 saturate at this trunk's rates: side_ft1 stayed under 0.5 of 2.
+# - swing_lift and swing_peak off, foot_clearance 2 and swing_height 0.25 on: height is a light pull as in mjlab
+#   (microduck -0.014 a step), not 30 % of the return.
+# - contact_walk 0.5 (ft1: 2): a light clock while walking, 20 ms more flight now pays. contact 2 still holds both
+#   feet down at command 0.
+# - pose 0.5, on what the encoder reads (microduck's rule; the play is out of the policy's sight).
+# - pose_mean 0.5: the stance's running mean against the crouch, not saturating as pose does; the swing costs nothing.
+#   Without it (side_ft1) one leg splayed by 10 deg and both feet turned the same way about 25 deg from the trunk.
+# - gait.hip_roll 0: +-0.1 rad of reference turned the trunk. ft1 with it off, not retrained: side speed at lift-off
+#   0.12 -> 0.21 m/s, CoP margin 4 -> 19 mm; microduck 0.20 and 24.
+# - curriculum.ramps.backlash_scale 0.3 -> 1: the play widens over the first 100M, in place of the three stages
+#   planned in docs/results/2026-11-06-robot-v14-neck-back.md section 7.4.
+# - ppo.ent_coef 0.002: the std stays up (ft1 ended at 0.02, microduck 0.2).
+#
+# robot v14 with the leg's looseness (2026-11-07): configs/robot_v14_neck_back_ft_walk.yaml with play the
+# encoders can't see at every joint. By hand the sole moves 15-20 mm side to side, a bit over half of it
+# gear play at the hip roll and the rest the printed structure (user, 2026-11-07), and neither can be
+# improved. docs/results/2026-11-06-robot-v14-neck-back.md section 7. Put into the sim (scripts/foot_lift/sim_flex.py),
+# ft1@49971200 then lifts 2-5 mm and falls forward as on the robot; play the encoder reads does not do that.
+# - actuator.backlash encoder "servo": the policy and the servo's loop read the shaft, the play is beyond.
+# - randomize.backlash_deg 1-3.5 each way per joint per episode. At 0.05 m/s ft1 holds with +-2 at
+#   every joint and falls with +-2.5, as the robot does on the edge (3.8 and 9 s); not measured joint by joint.
+# - backlash_deg_joints hip_roll 2.5-5: the measured gear play +-2.7-3.6, wider to stand in for the
+#   structure's flex (+-4 alone behaves as +-3 with a spring of 2 N*m/rad in series).
+# - friction_scale 0.5-2.5 (mu 0.4-2): silicone pad on glass; with looseness the lift falls as friction rises.
+# Start it from ft1 with scripts/gpu/train_biped_walk_gpu.py --init.
+#
+# robot v14, fine-tuned from the stepping policy (2026-11-06): configs/robot_v14_neck_back_walk.yaml with
+# the stepping terms raised. Trained from scratch on it (robot_v14_neck_back_g1, 300M) the policy never
+# found stepping: it shuffles both feet along the floor (0 flights >= 0.1 s at 0.05 m/s). In that env
+# the old stepping policy (robot_v13_neck_back_acc0_g1@239861760) and the shuffler earn the same
+# return, 3279 vs 3281 over 40 episodes: what stepping adds in swing_lift, swing_peak, vx and contact
+# the shuffler gets back in pose and action_rate. Reweighted on those episodes (swing_lift 2 -> 5,
+# swing_peak 2 -> 4, contact 1 -> 2, pose 1 -> 0.5) stepping is ~200 ahead. Start it with
+# scripts/gpu/train_biped_walk_gpu.py --init runs/biped_walk/robot_v13_neck_back_acc0_g1/ckpt/rl_model_239861760_steps.zip
+#
+# robot v14 knees back (2026-11-06): configs/robot_v13_neck_back_acc0_walk.yaml (robot_v13_neck_back_acc0_g1)
+# on the model with the silicone sole pads and with what the 2026-11-05 robot walks showed the sim lacked
+# (docs/results/2026-11-05-robot-v13-neck-back-acc0.md section 9):
+# - models/robot_v14_neck_back (configs/robot15_v14_neck_back.yaml): the soles are the pads' bottoms,
+#   48.3 x 33.2 mm, the trunk 2 mm higher, 413.5 g (the pads 13.3 g each at PLA density, not weighed).
+# - actuator.joints: the hip roll, hip yaw and neck servos fitted on their own (hanging sysid 2026-11-05
+#   23:36 at 7.4 V, P 16000 D 600 acc 0, scripts/foot_lift/fit_joints.py, armature held at 5.06e-4):
+#   on the robot they overshoot and ring where model B (knee, ankle, hip pitch) lags. Replayed on
+#   the floor (scripts/foot_lift/replay_ground.py) the hip yaw and neck then move as on the robot.
+#   delay_extra is relative to the knee/ankle/hip-pitch group's 14.1 ms.
+# - actuator.backlash, encoder "link": +-1 deg play in every joint, randomize.backlash_deg 0.25-1.5
+#   per joint (the EM-2030 datasheet: gear backlash <= 2 deg). At the 2 ms step the play stretches
+#   to ~1.7x what is set. With it the replays get the trunk's pitch and yaw rates of the robot.
+# - sensors.gyro_obs_noise 0-1.2 rad/s per episode on the policy's gyro input only (not the heading):
+#   the robot's trunk still rolls ~2x faster than the sim on the floor (the hip roll under load),
+#   and the policy rocked and fell in sim with 1.5 rad/s on its gyro input.
+# - sensors.imu_mount_deg 8 (was 5): the IMU was found 5.5-9 deg off on the robot before re-levelling.
+#
+# robot v13 knees back, the EM-2030 refit with its own acceleration profile (2026-11-04), run with
+# acc 0 (no profile): configs/robot_v13_neck_back_walk.yaml (robot_v13_neck_back_g1) with the servo
+# refit (scripts/foot_lift/fit_profile.py, 21 hanging sysid logs at acc 150, 254 and 0, P 16000 D 600;
+# docs/results/2026-11-04-foot-lift-feasibility.md sections 10-12):
+# - the EM-2030 runs its goal through a mode-1 trapezoid (acc register x 50 deg/s^2 x 1.08) before
+#   the P loop; register 0 is no trapezoid at all, 20-40 ms sooner off the mark than 254. Run on the
+#   robot with --acc 0 --dec 0. The old fit had no profile and a 4.8 rad/s cap; the knee lagged it
+#   by ~20 ms on the robot at acc 150 (2026-11-04 22:44) and the policy fell in 2 s.
+# - P loop kp 0.93 N*m/rad (was 1.81), damping 0.032, torque 0.210 N*m, frictionloss 0.012;
+#   servo delay 12 ms (was 46): read-to-moving ~28 ms with the 15 ms link. RMS 1.20 deg over the
+#   21 logs (the old model refit: 1.57); hanging walk at acc 0, knee lag 84 ms measured, 78 here.
+# - torque down to x0.8: the supply sags 7.0 -> 6.3-6.6 V every step on the floor.
+# - task.start_tilt: half the episodes start with the whole robot tipped onto a sole edge, pitch
+#   -6..+11 deg (+ nose down), roll +-5 (user, 2026-11-05). On the robot the first walk started at
+#   10.7 deg nose down. The crouch tips over its toes at ~+12 deg and its heels at ~-11 deg (the
+#   COM is 5 mm behind the sole's middle).
+#
+# robot v13 with the neck, knees pointing BACK, on the measured EM-2030 (2026-11-03): configs/
+# robot_v13_neck_walk.yaml (robot_v13_neck_g1) with
+# - models/robot_v13_neck_back (configs/robot15_neck_back.yaml): the knees-back STAND (user: the
+#   legs follow microduck's, whose knees point back). Knees forward the reference knee ran 2-78 deg
+#   but the real knee stops at +49 deg (sysid 2026-11-03 22:18, the clutch slipping on 58-68 deg
+#   steps). Back, it bends past 150 deg; hip pitch goes to about +-112 by hand.
+# - gait: crouch 8 mm, lift 15 mm, vx up to 0.15 (user, 2026-11-03). At 12 mm / 20 mm the knees-back
+#   reference bent the knee to -144 deg (the soft limit is -138, the servo's end -150); at 8 / 15 it
+#   runs -128..-83, hip pitch 47-87, ankle -51..-7. The commands stop at 0.15 with it.
+# - the servo fitted on the hanging robot at P 16000 D 600 (the gains run_biped must ARM with:
+#   --p 16000 --d 600), 11 joints' steps and chirps (scripts/fit_biped_servo.py,
+#   runs/servo_sysid/20261103-em3-fit-P16000-D600.yaml): RMS 3.85 -> 1.41 deg; kp 1.81 N*m/rad,
+#   damping 0.036, torque 0.173 N*m, frictionloss 0.005. The delay from reading the servos to the
+#   servo moving is 61 ms (link 15 ms measured + servo 46 ms fitted); this config trained 15-40 ms.
+#
+# robot v13 with its neck pitch joint (2026-11-01): configs/robot_v13_walk.yaml (robot_v13_g1) with
+# - the policy driving an 11th joint, neck_pitch (models/robot_v13_neck, configs/robot15_neck.yaml):
+#   +-30 deg moves the centre of mass +-8 mm fore and aft, and swinging the head pushes back on
+#   the trunk; no reference for it (0, the CAD pose), action 1 = 30 deg, a loose pose term;
+# - the gait clock held while standing (task.stand_clock): robot_v13_g1 stood with its feet down
+#   but every leg joint swaying 2-7 deg at the clock's 2.25 Hz.
+# No torque penalty (user, 2026-11-01). Everything else as robot_v13_walk.yaml, whose notes follow.
+#
+# robot v13 on EM-2030 servos (2026-10-30): the balance recipe (configs/biped10_walk_balance.yaml,
+# biped10_balance_g1) on the new body and servos.
+#
+# Body: models/robot_v13 from configs/robot15.yaml: 386 g, COM 114 mm high, neck and head welded
+# at their CAD pose (the policy drives the 10 leg joints), feet 98 mm apart on their own soles,
+# 2.8 deg lower on the inside. The shell and battery sit behind the hips, so the balanced STAND
+# leans the legs back 17 deg (hip pitch 17.2, ankle 17.6) to put the COM over the soles.
+# Servos: EM-2030 at 7.4 V with P 24000 (user), from the datasheet and one bare servo
+# (configs/robot15.yaml actuator); nothing measured on a loaded joint yet, so the ranges are wide.
+# Kept from balance: gait reference + 1 rad residual, free rewards, standing at cmd 0, velocity
+# kicks, KL-adaptive learning rate, the 25 rad/s slew, our PPO settings.
+env: ref_walk
+model_dir: models/robot_v14_flat
+sim: {physics_dt: 0.002, control_period: 0.02, terrain_half_size: 4.0}   # floor +-4 m: 0.3 m/s x 12 s = 3.6 m
+gait:                    # the reference the action starts from (action 0 = follow it)
+  period: 0.45           # one left and one right step: 2.2 steps/s per foot
+  duty: 0.6              # 0.18 s swing per foot
+  swing_height: 0.015    # 15 mm (knees back: 20 mm bent the knee to -137 deg at 8 mm)
+  height_offset: 0.008   # crouch: trunk 8 mm below STAND
+  hip_roll: 0.0            # off: side motion is the policy's (it was 0.1, which turned the trunk)
+  trunk_roll: 0.0
+  vx_max: 0.15
+# EM-2030, P 24000, 7.4 V: kp 1.2 N*m/rad, the 0.22 N*m clutch, 12.6 rad/s flat out (configs/robot15.yaml).
+# Fitted at P 8000 D 600 acc 0, hanging (see the top), armature held at 5.06e-4 (one rotor). The base is the knee's.
+# RMS over the logs: hip roll 0.53, hip yaw 0.56, hip pitch 0.68, knee 0.50, ankle 0.62, neck 0.85 deg. Refit 2026-11-08 with gravity in
+# the replay (before, the pinned trunk fell inside each step and the joints felt none: hip roll 1.96, knee 0.84, kp 0.41 for both, torque too low).
+actuator: {servo: em3, kp: 0.737, torque_limit: 0.3181, rated_torque: 0.074, no_load_speed: 12.6, damping: 0.06054, armature: 0.000506, frictionloss: 0.01941, deadband: 0.0,
+           profile_acc: 0.0,   # acc 0: no trapezoid (acc 254 would be 254 x 50 deg/s^2 x 1.075 = 238 rad/s^2)
+           # per joint type, runs/servo_sysid/fits/20261108-p8000-grav-{roll-yaw,knee-neck,pitch-ankle}.json;
+           # delay_extra against 14.1 ms, as before (fitted servo delay: roll 11.8, yaw 25.6, pitch 21.6, knee 26.9, ankle 19.0, neck 15.1 ms)
+           joints: {hip_roll: {kp: 0.691, damping: 0.04527, torque_limit: 0.1552, frictionloss: 0.02298, delay_extra: -0.0023},
+                    hip_yaw: {kp: 0.8794, damping: 0.04608, torque_limit: 0.2079, frictionloss: 0.01963, delay_extra: 0.0115},
+                    hip_pitch: {kp: 0.3337, damping: 0.02977, torque_limit: 0.2175, frictionloss: 0.00639, delay_extra: 0.0075},
+                    knee: {kp: 0.737, damping: 0.06054, torque_limit: 0.3181, frictionloss: 0.01941, delay_extra: 0.0128},
+                    ankle: {kp: 0.4393, damping: 0.03096, torque_limit: 0.1727, frictionloss: 0.01356, delay_extra: 0.0049},
+                    neck: {kp: 0.5506, damping: 0.03375, torque_limit: 0.1575, frictionloss: 0.01705, delay_extra: 0.001}},
+           backlash: {deg: 1.0, encoder: servo}}
+body: {foot_friction: 0.8}
+sensors: {counts_per_rad: 572.9577951308232, gravity_noise: 0.015, gyro_noise: 0.03, gyro_bias: 0.02, imu_mount_deg: 8.0, joint_offset: 0.035,
+          gyro_obs_noise: [0.0, 1.2]}
+randomize:
+  # Servo, per joint, around the fit: kp and damping trade off in it (kp x1.5-2.3 with damping
+  # x2.0-2.6 fit within 0.01 deg), the per-joint residuals are 0.9-2.4 deg, the supply 7.0-7.4 V.
+  kp_scale: [0.7, 1.4]
+  torque_scale: [0.80, 1.15]
+  damping_scale: [0.7, 1.5]
+  per_joint_servo: true
+  armature_scale: [0.5, 2.0]
+  frictionloss_scale: [0.5, 2.0]
+  mass_scale: [0.9, 1.1]
+  # What the CAD lacks: the controller, IMU, wiring and screws (biped10: 31 g over its model),
+  # put on the battery, which moves about too.
+  payload: {body: trunk_battery, mass: [0.045, 0.080], shift: [0.015, 0.010, 0.010], frame: trunk}
+  friction_scale: [0.5, 2.5]     # 0.4-2.0
+  floor_friction: true
+  delay: [0.020, 0.036]          # s: link 15.4 measured + servo 12.2 fitted = 28 ms
+  deadband: [0.0, 0.01]          # rad, per joint: 0-0.6 deg on top of the friction's dead zone (frictionloss / kp, ~1.7 deg)
+  backlash_deg: [0.0, 1.0]       # play each way, per joint, beyond the encoder: the gear's, at most +-1 deg (user)
+  terrain: {height: [0.0, 0.004], wavelength: [0.03, 0.10], flat_radius: 0.05}   # CPU only; the GPU floor is a plane
+task:
+  reference: true
+  free_rewards: true
+  ref_lead: 0.03
+  clock_obs: true
+  cmd_vx: [0.0, 0.15]
+  cmd_change_prob: 0.4
+  random_phase_prob: 0.7
+  episode_seconds: 12.0
+  action_scale: [1.0, 1.0, 1.0, 1.0, 1.0, 0.5236]   # legs as microduck's 1 rad; neck_pitch: its +-30 deg
+  action_filter_alpha: 1.0
+  target_rate_limit: 25.0
+  push_vel: 0.3
+  push_interval: [3.0, 6.0]
+  stand_prob: 0.25
+  stand_clock: hold              # the gait phase stops while the command is 0
+  heading_obs: true
+  heading_offset: 0.25
+  tilt_obs_tau: 1.0
+  fall_tilt_deg: 40.0
+  fall_drop: 0.035
+  start_tilt: {prob: 0.5, pitch_deg: [-6.0, 11.0], roll_deg: [-5.0, 5.0]}
+reward:
+  air_time: 5.0
+  air_time_dense: true           # per foot, per step, as mjlab
+  air_time_min: 0.08
+  air_time_max: 0.3
+  air_time_cmd_min: 0.01
+  ang_track: 3.0                 # exp(-(wx^2 + wy^2 + wz^2) / ang_track_sigma); mjlab 2 and 0.5, which saturates at this trunk's rates
+  ang_track_sigma: 1.5
+  swing_peak: 0.0
+  swing_peak_target: 0.02
+  swing_lift: 0.0
+  foot_clearance: 2.0            # as mjlab: |h - 20 mm| x foot speed
+  swing_height: 0.25             # as mjlab: (peak / 20 mm - 1)^2 at landing
+  feet_height_lowest: true
+  contact: 2.0                   # at command 0: contact_walk is the weight while walking
+  contact_walk: 0.5
+  swing_threshold: 0.004
+  vx: 2.0
+  vx_sigma: 0.1
+  vy: 0.3
+  heading: 2.0
+  yaw_rate: 0.05
+  upright: 2.0
+  upright_sigma: 0.05
+  pose: 0.5
+  pose_std: [0.3, 0.05, 0.4, 0.4, 0.25, 0.5]          # neck: 17 deg costs 3 % of the term
+  pose_std_stand: [0.1, 0.05, 0.15, 0.15, 0.1, 0.25]  # neck: 17 deg costs 12 %
+  pose_mean: 0.5                 # the stance a gait period's running mean sits at, against the crouch
+  pose_mean_std: [0.05, 0.05, 0.2, 0.2, 0.15, 0.5]
+  pose_mean_cap: 10.0
+  body_ang_vel: 0.05
+  slip: 0.1
+  action_rate: 1.0
+  torque: 0.0
+  torque_ref: 0.1
+  torque_sat: 0.0
+  impact: 0.0
+  alive: 0.5
+  fall: 5.0
+curriculum:
+  terms: [action_rate]
+  start: 10000000
+  end: 30000000
+  floor: 0.1
+  ramps:
+    stand_prob: [[0, 0.02], [150000000, 0.25]]
+    push_vel: [[0, 0.1], [150000000, 0.3]]
+    backlash_scale: [[0, 0.3], [100000000, 1.0]]
+ppo: {n_envs: 10, n_steps: 1024, batch_size: 2560, n_epochs: 5, learning_rate: 3.0e-4, gamma: 0.99, gae_lambda: 0.95, ent_coef: 0.002, target_kl: 0.03, net_arch: [512, 256, 128], log_std_init: -3.2, total_timesteps: 150000000,
+      lr_adapt: {kl: 0.01, min: 1.0e-5}}

@@ -1,0 +1,16 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+.venv-train/
+firmware/.pio/
+build/
+dist/
+runs/
+MUJOCO_LOG.TXT
+
+# 由 scripts/setup_train.sh 下载（Apache-2.0，pollen-robotics）
+models/microduck_rl
+models/microduck_policies/

@@ -1,0 +1,49 @@
+{
+  "source": "policies/md_v14_w1/policy_2899.npz",
+  "policy_id": "0xB2C5D02E",
+  "bytes": 247084,
+  "joints": [
+    "left_hip_yaw",
+    "left_hip_roll",
+    "left_hip_pitch",
+    "left_knee",
+    "left_ankle",
+    "right_hip_yaw",
+    "right_hip_roll",
+    "right_hip_pitch",
+    "right_knee",
+    "right_ankle",
+    "neck_pitch"
+  ],
+  "servo": {
+    "p": 8000,
+    "d": 600,
+    "acc": 0,
+    "dec": 0
+  },
+  "info": {
+    "gptq": true,
+    "calib_logged": 2873,
+    "calib_random": 2873
+  },
+  "quant_error": {
+    "robot_logs_heldout": {
+      "n": 5503,
+      "max_deg": 0.3086398277829612,
+      "p99_deg": 0.05679161897983274,
+      "rms_deg": 0.014504006671999138
+    },
+    "random": {
+      "n": 3000,
+      "max_deg": 0.11182448842921214,
+      "p99_deg": 0.050481580987481116,
+      "rms_deg": 0.016096511104304826
+    },
+    "robot_logs_calib": {
+      "n": 2873,
+      "max_deg": 0.18158945606981144,
+      "p99_deg": 0.045026245419770884,
+      "rms_deg": 0.012738127686828256
+    }
+  }
+}

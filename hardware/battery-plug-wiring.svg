@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="492" viewBox="0 0 680 492" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+<title>拔插式电池接线图（2S 航模电池 + 20A 均衡保护板 + IP2326 充电座）</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#5F5E5A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect width="680" height="492" fill="#FFFFFF"/>
+
+<g fill="none" stroke="#888780" stroke-width="0.8" stroke-dasharray="4 4">
+<rect x="20" y="30" width="190" height="376" rx="16"/>
+<rect x="230" y="30" width="220" height="376" rx="16"/>
+<rect x="470" y="30" width="190" height="376" rx="16"/>
+</g>
+<g font-size="14" font-weight="500" fill="#2C2C2A" text-anchor="middle">
+<text x="115" y="57">充电座</text>
+<text x="340" y="57">电池组（常连在一起）</text>
+<text x="565" y="57">机器人</text>
+</g>
+
+<g fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8">
+<rect x="35" y="68" width="160" height="56" rx="8"/>
+<rect x="35" y="168" width="160" height="56" rx="8"/>
+<rect x="35" y="330" width="160" height="56" rx="8"/>
+</g>
+<g text-anchor="middle">
+<text x="115" y="93" font-size="14" font-weight="500" fill="#085041">USB-C 充电头</text>
+<text x="115" y="111" font-size="12" fill="#0F6E56">5V 2A</text>
+<text x="115" y="193" font-size="14" font-weight="500" fill="#085041">IP2326 模块</text>
+<text x="115" y="211" font-size="12" fill="#0F6E56">2S 8.4V · 约 1A</text>
+<text x="115" y="355" font-size="14" font-weight="500" fill="#085041">XT30 公头</text>
+<text x="115" y="373" font-size="12" fill="#0F6E56">VOUT→+ · GND→−</text>
+</g>
+<g stroke="#5F5E5A" stroke-width="1.5" fill="none">
+<line x1="115" y1="124" x2="115" y2="166" marker-end="url(#arrow)"/>
+<line x1="115" y1="224" x2="115" y2="328" marker-end="url(#arrow)"/>
+</g>
+
+<g fill="#FAECE7" stroke="#993C1D" stroke-width="0.8">
+<rect x="250" y="68" width="180" height="56" rx="8"/>
+<rect x="250" y="196" width="180" height="56" rx="8"/>
+<rect x="250" y="330" width="180" height="56" rx="8"/>
+</g>
+<line x1="280" y1="124" x2="280" y2="196" stroke="#D85A30" stroke-width="1.8"/>
+<line x1="340" y1="124" x2="340" y2="196" stroke="#5F5E5A" stroke-width="0.8"/>
+<line x1="400" y1="124" x2="400" y2="196" stroke="#2C2C2A" stroke-width="1.8"/>
+<line x1="280" y1="252" x2="280" y2="330" stroke="#D85A30" stroke-width="1.8"/>
+<line x1="400" y1="252" x2="400" y2="330" stroke="#2C2C2A" stroke-width="1.8"/>
+<g font-size="12" fill="#444441">
+<text x="286" y="164">B+</text>
+<text x="346" y="164">BM</text>
+<text x="406" y="164">B−</text>
+<text x="286" y="266">输出+</text>
+<text x="406" y="284">输出−</text>
+<text x="406" y="300">（P−）</text>
+</g>
+<g text-anchor="middle">
+<text x="340" y="93" font-size="14" font-weight="500" fill="#712B13">2S 航模电池</text>
+<text x="340" y="111" font-size="12" fill="#993C1D">1000mAh 20C</text>
+<text x="340" y="219" font-size="14" font-weight="500" fill="#712B13">20A 均衡保护板</text>
+<text x="280" y="242" font-size="12" fill="#993C1D">8.4V</text>
+<text x="340" y="242" font-size="12" fill="#993C1D">4.2V</text>
+<text x="400" y="242" font-size="12" fill="#993C1D">0V</text>
+<text x="340" y="355" font-size="14" font-weight="500" fill="#712B13">XT30 母头</text>
+<text x="340" y="373" font-size="12" fill="#993C1D">带电侧用母头</text>
+</g>
+
+<line x1="248" y1="358" x2="197" y2="358" stroke="#5F5E5A" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<line x1="432" y1="358" x2="483" y2="358" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+<g fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.8">
+<rect x="485" y="330" width="165" height="56" rx="8"/>
+<rect x="510" y="68" width="140" height="56" rx="8"/>
+<rect x="510" y="168" width="140" height="56" rx="8"/>
+</g>
+<g stroke="#5F5E5A" stroke-width="1.5" fill="none">
+<path d="M492 330 L492 96"/>
+<line x1="492" y1="96" x2="508" y2="96" marker-end="url(#arrow)"/>
+<line x1="492" y1="196" x2="508" y2="196" marker-end="url(#arrow)"/>
+</g>
+<g text-anchor="middle">
+<text x="567" y="355" font-size="14" font-weight="500" fill="#2C2C2A">XT30 公头</text>
+<text x="567" y="373" font-size="12" fill="#5F5E5A">机器人电源入口</text>
+<text x="580" y="93" font-size="14" font-weight="500" fill="#2C2C2A">15× EM-2030</text>
+<text x="580" y="111" font-size="12" fill="#5F5E5A">经 URT-2</text>
+<text x="580" y="193" font-size="14" font-weight="500" fill="#2C2C2A">5V 降压模块</text>
+<text x="580" y="211" font-size="12" fill="#5F5E5A">→ 控制板 5V</text>
+</g>
+
+<line x1="60" y1="438" x2="100" y2="438" stroke="#5F5E5A" stroke-width="1.5"/>
+<text x="108" y="442" font-size="12" fill="#444441">走路时插这里</text>
+<line x1="250" y1="438" x2="290" y2="438" stroke="#5F5E5A" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="298" y="442" font-size="12" fill="#444441">充电时插这里（二选一，拔插就是开关）</text>
+<text x="60" y="470" font-size="12" fill="#444441">保护板：输出+ 与 8.4V 内部直通；输出− 经 MOS 管接 0V，未接电池或未激活时量不通</text>
+</svg>

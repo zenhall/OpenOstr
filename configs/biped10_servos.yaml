@@ -1,0 +1,139 @@
+# Servo calibration of the biped, written by scripts/biped_servo_setup.py.
+# q (MJCF joint angle, rad) = sign * (count - zero) / counts_per_rad
+# counts_per_rad: 1024 counts / 270deg; checked on the robot 2026-10-06
+# (a 90deg turn of a joint reads 90deg).
+model: models/biped10/scene.xml
+counts_per_rad: 217.29954896813445
+baud: 500000
+port: /dev/cu.usbmodem5B790773241
+joints:
+  left_hip_yaw:
+    id: 11
+    zero: 490
+    sign: -1
+    prepared: true
+    id_checked: true
+    zero_checked: true
+    lo: null
+    hi: null
+    axis:
+    - 0.0
+    - -0.0
+    - -1.0
+  left_hip_roll:
+    id: 12
+    zero: 529
+    sign: -1
+    prepared: true
+    id_checked: true
+    zero_checked: true
+    lo: null
+    hi: null
+    axis:
+    - 0.0
+    - -1.0
+    - -0.0
+  left_hip_pitch:
+    id: 13
+    zero: 500
+    sign: -1
+    prepared: true
+    id_checked: true
+    zero_checked: true
+    lo: null
+    hi: null
+    axis:
+    - -0.0
+    - 0.0
+    - 1.0
+  left_knee:
+    id: 14
+    zero: 500
+    sign: -1
+    prepared: true
+    id_checked: true
+    zero_checked: true
+    lo: null
+    hi: null
+    axis:
+    - 0.0
+    - -0.0
+    - -1.0
+  left_ankle:
+    id: 15
+    zero: 390
+    sign: -1
+    prepared: true
+    id_checked: true
+    zero_checked: true
+    lo: null
+    hi: null
+    axis:
+    - -0.0
+    - 0.0
+    - -1.0
+  right_hip_yaw:
+    id: 21
+    zero: 512
+    sign: -1
+    prepared: true
+    id_checked: false
+    zero_checked: true
+    lo: null
+    hi: null
+    axis:
+    - -0.0
+    - 0.0
+    - -1.0
+  right_hip_roll:
+    id: 22
+    zero: 530
+    sign: -1
+    prepared: true
+    id_checked: false
+    zero_checked: true
+    lo: null
+    hi: null
+    axis:
+    - -0.0
+    - -1.0
+    - 0.0
+  right_hip_pitch:
+    id: 23
+    zero: 453
+    sign: -1
+    prepared: true
+    id_checked: true
+    zero_checked: true
+    lo: null
+    hi: null
+    axis:
+    - 0.0
+    - 0.0
+    - 1.0
+  right_knee:
+    id: 24
+    zero: 485
+    sign: -1
+    prepared: true
+    id_checked: true
+    zero_checked: true
+    lo: null
+    hi: null
+    axis:
+    - -0.0
+    - 0.0
+    - -1.0
+  right_ankle:
+    id: 25
+    zero: 511
+    sign: -1
+    prepared: true
+    id_checked: true
+    zero_checked: true
+    lo: null
+    hi: null
+    axis:
+    - 0.0
+    - 0.0
+    - -1.0

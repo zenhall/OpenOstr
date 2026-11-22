@@ -1,0 +1,918 @@
+{
+  "tool": "OstrBotExport",
+  "design": "robot v13",
+  "links": {
+    "base-link v12:1": {
+      "main": "base-link-v12_1",
+      "parts": [
+        {
+          "name": "base-link-v12_1",
+          "bodies": [
+            "Body2"
+          ],
+          "fusion_mass_g": 88.048
+        },
+        {
+          "name": "base-link-v12_1__battery_1",
+          "bodies": [
+            "Body1"
+          ],
+          "fusion_mass_g": 158.963
+        },
+        {
+          "name": "base-link-v12_1__Servo-v2_1",
+          "bodies": [
+            "Body1",
+            "Body2",
+            "Body3",
+            "Body4",
+            "Body5",
+            "Body6",
+            "Body7",
+            "Body8"
+          ],
+          "fusion_mass_g": 52.737
+        },
+        {
+          "name": "base-link-v12_1__Servo-v2_2",
+          "bodies": [
+            "Body1",
+            "Body2",
+            "Body3",
+            "Body4",
+            "Body5",
+            "Body6",
+            "Body7",
+            "Body8"
+          ],
+          "fusion_mass_g": 52.737
+        },
+        {
+          "name": "base-link-v12_1__servo_up-v7_1__servo-up_1",
+          "bodies": [
+            "servo-up"
+          ],
+          "fusion_mass_g": 15.687
+        },
+        {
+          "name": "base-link-v12_1__base-link-xiao_1",
+          "bodies": [
+            "Body1"
+          ],
+          "fusion_mass_g": 5.519
+        },
+        {
+          "name": "base-link-v12_1__shell_1",
+          "bodies": [
+            "shell"
+          ],
+          "fusion_mass_g": 294.329
+        }
+      ]
+    },
+    "left-hip-yaw v5:1": {
+      "main": "left-hip-yaw-v5_1",
+      "parts": [
+        {
+          "name": "left-hip-yaw-v5_1",
+          "bodies": [
+            "Body1"
+          ],
+          "fusion_mass_g": 21.887
+        },
+        {
+          "name": "left-hip-yaw-v5_1__Servo-v2_1",
+          "bodies": [
+            "Body1",
+            "Body2",
+            "Body3",
+            "Body4",
+            "Body5",
+            "Body6",
+            "Body7",
+            "Body8"
+          ],
+          "fusion_mass_g": 52.737
+        }
+      ]
+    },
+    "right-hip-yaw v4:1": {
+      "main": "right-hip-yaw-v4_1__left-hip-yaw-v5_1__Servo-v2_1",
+      "parts": [
+        {
+          "name": "right-hip-yaw-v4_1__left-hip-yaw-v5_1",
+          "bodies": [
+            "Body1"
+          ],
+          "fusion_mass_g": 21.887
+        },
+        {
+          "name": "right-hip-yaw-v4_1__left-hip-yaw-v5_1__Servo-v2_1",
+          "bodies": [
+            "Body1",
+            "Body2",
+            "Body3",
+            "Body4",
+            "Body5",
+            "Body6",
+            "Body7",
+            "Body8"
+          ],
+          "fusion_mass_g": 52.737
+        }
+      ]
+    },
+    "left-hip-roll v4:1": {
+      "main": "left-hip-roll-v4_1",
+      "parts": [
+        {
+          "name": "left-hip-roll-v4_1",
+          "bodies": [
+            "Body1"
+          ],
+          "fusion_mass_g": 13.504
+        }
+      ]
+    },
+    "right-hip-roll v3:1": {
+      "main": "right-hip-roll-v3_1__left-hip-roll-v4_1",
+      "parts": [
+        {
+          "name": "right-hip-roll-v3_1__left-hip-roll-v4_1",
+          "bodies": [
+            "Body1"
+          ],
+          "fusion_mass_g": 13.504
+        }
+      ]
+    },
+    "left-hip-pitch v14:1": {
+      "main": "left-hip-pitch-v14_1",
+      "parts": [
+        {
+          "name": "left-hip-pitch-v14_1",
+          "bodies": [
+            "left-hip-pitch"
+          ],
+          "fusion_mass_g": 56.013
+        },
+        {
+          "name": "left-hip-pitch-v14_1__servo-back-v22_1__Servo-v2_1",
+          "bodies": [
+            "Body1",
+            "Body2",
+            "Body3",
+            "Body4",
+            "Body5",
+            "Body6",
+            "Body7",
+            "Body8"
+          ],
+          "fusion_mass_g": 52.737
+        },
+        {
+          "name": "left-hip-pitch-v14_1__servo-back-v22_2__Servo-v2_1",
+          "bodies": [
+            "Body1",
+            "Body2",
+            "Body3",
+            "Body4",
+            "Body5",
+            "Body6",
+            "Body7",
+            "Body8"
+          ],
+          "fusion_mass_g": 52.737
+        },
+        {
+          "name": "left-hip-pitch-v14_1__left-hip-pitch-up_1",
+          "bodies": [
+            "Body1"
+          ],
+          "fusion_mass_g": 5.28
+        }
+      ]
+    },
+    "right-hip-pitch v11:1": {
+      "main": "right-hip-pitch-v11_1__left-hip-pitch-v3Mirror_1",
+      "parts": [
+        {
+          "name": "right-hip-pitch-v11_1__left-hip-pitch-v3Mirror_1",
+          "bodies": [
+            "right-hip-pitch"
+          ],
+          "fusion_mass_g": 56.013
+        },
+        {
+          "name": "right-hip-pitch-v11_1__left-hip-pitch-v3Mirror_1__servo-back-v16Mirror_1__Servo-v1Mirror_1",
+          "bodies": [
+            "Body1",
+            "Body2",
+            "Body3",
+            "Body4",
+            "Body5",
+            "Body6",
+            "Body7",
+            "Body8"
+          ],
+          "fusion_mass_g": 52.737
+        },
+        {
+          "name": "right-hip-pitch-v11_1__left-hip-pitch-v3Mirror_1__servo-back-v16Mirror_2__Servo-v1Mirror_1",
+          "bodies": [
+            "Body1",
+            "Body2",
+            "Body3",
+            "Body4",
+            "Body5",
+            "Body6",
+            "Body7",
+            "Body8"
+          ],
+          "fusion_mass_g": 52.737
+        },
+        {
+          "name": "right-hip-pitch-v11_1__left-hip-pitch-v3Mirror_1__right-hip-pitch-up_1",
+          "bodies": [
+            "Body1"
+          ],
+          "fusion_mass_g": 5.28
+        }
+      ]
+    },
+    "left-knee v6:1": {
+      "main": "left-knee-v6_1",
+      "parts": [
+        {
+          "name": "left-knee-v6_1",
+          "bodies": [
+            "Body1"
+          ],
+          "fusion_mass_g": 28.939
+        },
+        {
+          "name": "left-knee-v6_1__Servo-v2_1",
+          "bodies": [
+            "Body1",
+            "Body2",
+            "Body3",
+            "Body4",
+            "Body5",
+            "Body6",
+            "Body7",
+            "Body8"
+          ],
+          "fusion_mass_g": 52.737
+        }
+      ]
+    },
+    "right-knee v2:1": {
+      "main": "right-knee-v2_1__left-knee-v6_1__Servo-v2_1",
+      "parts": [
+        {
+          "name": "right-knee-v2_1__left-knee-v6_1",
+          "bodies": [
+            "Body1"
+          ],
+          "fusion_mass_g": 28.939
+        },
+        {
+          "name": "right-knee-v2_1__left-knee-v6_1__Servo-v2_1",
+          "bodies": [
+            "Body1",
+            "Body2",
+            "Body3",
+            "Body4",
+            "Body5",
+            "Body6",
+            "Body7",
+            "Body8"
+          ],
+          "fusion_mass_g": 52.737
+        }
+      ]
+    },
+    "left-ankle v10:1": {
+      "main": "left-ankle-v10_1",
+      "parts": [
+        {
+          "name": "left-ankle-v10_1",
+          "bodies": [
+            "Body1"
+          ],
+          "fusion_mass_g": 111.561
+        },
+        {
+          "name": "left-ankle-v10_1__servo-back-v22_1",
+          "bodies": [
+            "servo-back"
+          ],
+          "fusion_mass_g": 14.701
+        },
+        {
+          "name": "left-ankle-v10_1__servo-back-v22_1__servo-up_1",
+          "bodies": [
+            "servo-up"
+          ],
+          "fusion_mass_g": 15.687
+        }
+      ]
+    },
+    "right-ankle v7:1": {
+      "main": "right-ankle-v7_1__left-ankle-v4Mirror_1",
+      "parts": [
+        {
+          "name": "right-ankle-v7_1__left-ankle-v4Mirror_1",
+          "bodies": [
+            "Body1"
+          ],
+          "fusion_mass_g": 111.561
+        },
+        {
+          "name": "right-ankle-v7_1__left-ankle-v4Mirror_1__servo-back-v17Mirror_1",
+          "bodies": [
+            "servo-back"
+          ],
+          "fusion_mass_g": 14.701
+        }
+      ]
+    },
+    "neck v7:1": {
+      "main": "neck-v7_1__servo-back-v22_1__Servo-v2_1",
+      "parts": [
+        {
+          "name": "neck-v7_1__servo-back-v22_1",
+          "bodies": [
+            "servo-back"
+          ],
+          "fusion_mass_g": 14.701
+        },
+        {
+          "name": "neck-v7_1__servo-back-v22_1__Servo-v2_1",
+          "bodies": [
+            "Body1",
+            "Body2",
+            "Body3",
+            "Body4",
+            "Body5",
+            "Body6",
+            "Body7",
+            "Body8"
+          ],
+          "fusion_mass_g": 52.737
+        },
+        {
+          "name": "neck-v7_1__servo-back-v22_1__servo-up_1",
+          "bodies": [
+            "servo-up"
+          ],
+          "fusion_mass_g": 15.687
+        },
+        {
+          "name": "neck-v7_1__servo-back-v22_2",
+          "bodies": [
+            "servo-back"
+          ],
+          "fusion_mass_g": 14.701
+        },
+        {
+          "name": "neck-v7_1__servo-back-v22_2__Servo-v2_1",
+          "bodies": [
+            "Body1",
+            "Body2",
+            "Body3",
+            "Body4",
+            "Body5",
+            "Body6",
+            "Body7",
+            "Body8"
+          ],
+          "fusion_mass_g": 52.737
+        },
+        {
+          "name": "neck-v7_1__servo-back-v22_2__servo-up_1",
+          "bodies": [
+            "servo-up"
+          ],
+          "fusion_mass_g": 15.687
+        }
+      ]
+    },
+    "neck-up v4:1": {
+      "main": "neck-up-v4_1",
+      "parts": [
+        {
+          "name": "neck-up-v4_1",
+          "bodies": [
+            "Body1"
+          ],
+          "fusion_mass_g": 11.886
+        }
+      ]
+    },
+    "head-yaw v5:1": {
+      "main": "head-yaw-v5_1__head-v9_1__head-yaw_1__Servo-v2_1",
+      "parts": [
+        {
+          "name": "head-yaw-v5_1__head-v9_1__head-yaw_1__head-bottom_1",
+          "bodies": [
+            "Body1",
+            "Body2"
+          ],
+          "fusion_mass_g": 17.392
+        },
+        {
+          "name": "head-yaw-v5_1__head-v9_1__head-yaw_1__head-up-_1",
+          "bodies": [
+            "head-bottom"
+          ],
+          "fusion_mass_g": 15.125
+        },
+        {
+          "name": "head-yaw-v5_1__head-v9_1__head-yaw_1__Servo-v2_1",
+          "bodies": [
+            "Body1",
+            "Body2",
+            "Body3",
+            "Body4",
+            "Body5",
+            "Body6",
+            "Body7",
+            "Body8"
+          ],
+          "fusion_mass_g": 52.737
+        }
+      ]
+    },
+    "head-roll v5:1": {
+      "main": "head-roll-v5_1__head-v9_1__head-roll_1__mouth-bottom_1",
+      "parts": [
+        {
+          "name": "head-roll-v5_1__head-v9_1__head-roll_1__head-back_1",
+          "bodies": [
+            "head-back"
+          ],
+          "fusion_mass_g": 60.575
+        },
+        {
+          "name": "head-roll-v5_1__head-v9_1__head-roll_1__mouth-bottom_1",
+          "bodies": [
+            "mouth-bottom"
+          ],
+          "fusion_mass_g": 113.125
+        },
+        {
+          "name": "head-roll-v5_1__head-v9_1__head-roll_1__servo-back-v22_2",
+          "bodies": [
+            "servo-back"
+          ],
+          "fusion_mass_g": 14.701
+        },
+        {
+          "name": "head-roll-v5_1__head-v9_1__head-roll_1__servo-back-v22_2__Servo-v2_1",
+          "bodies": [
+            "Body1",
+            "Body2",
+            "Body3",
+            "Body4",
+            "Body5",
+            "Body6",
+            "Body7",
+            "Body8"
+          ],
+          "fusion_mass_g": 52.737
+        },
+        {
+          "name": "head-roll-v5_1__head-v9_1__head-roll_1__servo-back-v22_2__servo-up_1",
+          "bodies": [
+            "servo-up"
+          ],
+          "fusion_mass_g": 15.687
+        },
+        {
+          "name": "head-roll-v5_1__head-v9_1__head-roll_1__servo-back-v22_3",
+          "bodies": [
+            "servo-back"
+          ],
+          "fusion_mass_g": 14.701
+        },
+        {
+          "name": "head-roll-v5_1__head-v9_1__head-roll_1__servo-back-v22_3__Servo-v2_1",
+          "bodies": [
+            "Body1",
+            "Body2",
+            "Body3",
+            "Body4",
+            "Body5",
+            "Body6",
+            "Body7",
+            "Body8"
+          ],
+          "fusion_mass_g": 52.737
+        },
+        {
+          "name": "head-roll-v5_1__head-v9_1__head-roll_1__servo-back-v22_3__servo-up_1",
+          "bodies": [
+            "servo-up"
+          ],
+          "fusion_mass_g": 15.687
+        }
+      ]
+    },
+    "mouth-up v4:1": {
+      "main": "mouth-up-v4_1__head-v9_1__mouth-up_1",
+      "parts": [
+        {
+          "name": "mouth-up-v4_1__head-v9_1__mouth-up_1",
+          "bodies": [
+            "mouth-up"
+          ],
+          "fusion_mass_g": 42.708
+        }
+      ]
+    }
+  },
+  "joints": [
+    {
+      "name": "Revolute 1",
+      "export_name": "Revolute-1",
+      "type": "revolute",
+      "child": "left-hip-yaw v5:1",
+      "parent": "base-link v12:1",
+      "origin_cm": [
+        -7.680046876235024e-11,
+        -1.7000000000207327,
+        1.8625708042168067e-11
+      ],
+      "axis": [
+        -2.0695882243966018e-10,
+        -2.0695937268150977e-10,
+        -1.0
+      ],
+      "range": null
+    },
+    {
+      "name": "Revolute 3",
+      "export_name": "Revolute-3",
+      "type": "revolute",
+      "child": "right-hip-yaw v4:1",
+      "parent": "base-link v12:1",
+      "origin_cm": [
+        -7.680046876235024e-11,
+        1.6999999999792683,
+        1.8625291662328173e-11
+      ],
+      "axis": [
+        -2.0695876692850892e-10,
+        -2.0695937268150977e-10,
+        -0.9999999999999999
+      ],
+      "range": null
+    },
+    {
+      "name": "Revolute 4",
+      "export_name": "Revolute-4",
+      "type": "revolute",
+      "child": "left-hip-roll v4:1",
+      "parent": "left-hip-yaw v5:1",
+      "origin_cm": [
+        1.7474777209200725,
+        -1.700000000212429,
+        -1.1525222789133582
+      ],
+      "axis": [
+        1.0000000000000018,
+        -2.069591277950036e-10,
+        -2.0695968281967223e-10
+      ],
+      "range": null
+    },
+    {
+      "name": "Revolute 5",
+      "export_name": "Revolute-5",
+      "type": "revolute",
+      "child": "right-hip-roll v3:1",
+      "parent": "right-hip-yaw v4:1",
+      "origin_cm": [
+        1.7474777206815462,
+        1.6999999997875717,
+        -1.152522279275015
+      ],
+      "axis": [
+        1.0,
+        -2.0695937276719498e-10,
+        -4.139174783030345e-10
+      ],
+      "range": null
+    },
+    {
+      "name": "Revolute 6",
+      "export_name": "Revolute-6",
+      "type": "revolute",
+      "child": "left-hip-pitch v14:1",
+      "parent": "left-hip-roll v4:1",
+      "origin_cm": [
+        -0.15000000052951745,
+        -3.7974777208352255,
+        -1.152522278086564
+      ],
+      "axis": [
+        -2.0695916938553441e-10,
+        -1.0,
+        2.0695943391384808e-10
+      ],
+      "range": null
+    },
+    {
+      "name": "Revolute 7",
+      "export_name": "Revolute-7",
+      "type": "revolute",
+      "child": "right-hip-pitch v11:1",
+      "parent": "right-hip-roll v3:1",
+      "origin_cm": [
+        -0.1499999998998589,
+        3.7974777211957695,
+        -1.1525222789237088
+      ],
+      "axis": [
+        2.0695933104816738e-10,
+        1.0,
+        -2.0695955642136033e-10
+      ],
+      "range": null
+    },
+    {
+      "name": "Revolute 8",
+      "export_name": "Revolute-8",
+      "type": "revolute",
+      "child": "left-knee v6:1",
+      "parent": "left-hip-pitch v14:1",
+      "origin_cm": [
+        2.145297782562173,
+        -3.7974777208352255,
+        -4.647820062419809
+      ],
+      "axis": [
+        -2.0695973593824407e-10,
+        0.9999999999999998,
+        -2.0695980609422363e-10
+      ],
+      "range": null
+    },
+    {
+      "name": "Revolute 9",
+      "export_name": "Revolute-9",
+      "type": "revolute",
+      "child": "right-knee v2:1",
+      "parent": "right-hip-pitch v11:1",
+      "origin_cm": [
+        2.145297782468454,
+        3.7974777187989344,
+        -4.647820063731983
+      ],
+      "axis": [
+        6.208782363719458e-10,
+        0.9999999999999998,
+        -2.069591843266483e-10
+      ],
+      "range": null
+    },
+    {
+      "name": "Revolute 10",
+      "export_name": "Revolute-10",
+      "type": "revolute",
+      "child": "left-ankle v10:1",
+      "parent": "left-knee v6:1",
+      "origin_cm": [
+        2.1452977817501364,
+        -3.647477721681691,
+        -8.647820062503369
+      ],
+      "axis": [
+        -4.139189861122639e-10,
+        1.0,
+        -9.281005809935988e-16
+      ],
+      "range": null
+    },
+    {
+      "name": "Revolute 11",
+      "export_name": "Revolute-11",
+      "type": "revolute",
+      "child": "right-ankle v7:1",
+      "parent": "right-knee v2:1",
+      "origin_cm": [
+        2.1452977806831535,
+        3.6974777179710983,
+        -8.647820063840603
+      ],
+      "axis": [
+        -6.208782363719459e-10,
+        -1.0,
+        2.0695918432664835e-10
+      ],
+      "range": null
+    },
+    {
+      "name": "Revolute 12",
+      "export_name": "Revolute-12",
+      "type": "revolute",
+      "child": "neck v7:1",
+      "parent": "base-link v12:1",
+      "origin_cm": [
+        1.700000000067561,
+        -1.2999999999999998,
+        3.000000000129319
+      ],
+      "axis": [
+        -1.5265566587981846e-16,
+        1.0000000000000002,
+        -3.445092637231109e-16
+      ],
+      "range": null
+    },
+    {
+      "name": "Revolute 13",
+      "export_name": "Revolute-13",
+      "type": "revolute",
+      "child": "neck-up v4:1",
+      "parent": "neck v7:1",
+      "origin_cm": [
+        1.700000000024429,
+        -1.300000000970758,
+        7.690595567802605
+      ],
+      "axis": [
+        -4.1391834777803596e-10,
+        -1.0,
+        -4.1391741139235926e-10
+      ],
+      "range": null
+    },
+    {
+      "name": "Revolute 14",
+      "export_name": "Revolute-14",
+      "type": "revolute",
+      "child": "head-yaw v5:1",
+      "parent": "neck-up v4:1",
+      "origin_cm": [
+        1.70000000066947,
+        -0.07209744477237678,
+        9.21269301148245
+      ],
+      "axis": [
+        -1.60726600919103e-16,
+        4.1391741139235936e-10,
+        -1.0
+      ],
+      "range": null
+    },
+    {
+      "name": "Revolute 15",
+      "export_name": "Revolute-15",
+      "type": "revolute",
+      "child": "head-roll v5:1",
+      "parent": "head-yaw v5:1",
+      "origin_cm": [
+        0.7000000007032736,
+        -0.09209744496590724,
+        10.612693011470261
+      ],
+      "axis": [
+        1.0,
+        -4.13918470242716e-10,
+        2.138023418074318e-16
+      ],
+      "range": null
+    },
+    {
+      "name": "Revolute 16",
+      "export_name": "Revolute-16",
+      "type": "revolute",
+      "child": "mouth-up v4:1",
+      "parent": "head-roll v5:1",
+      "origin_cm": [
+        4.167395227037574,
+        -1.4200000043929926,
+        11.607990794018091
+      ],
+      "axis": [
+        -8.278358212970945e-10,
+        -0.9999999999999989,
+        -6.208756730421498e-10
+      ],
+      "range": null
+    }
+  ],
+  "skipped_joints": [],
+  "hidden": [
+    "base-link v12:1+servo_up v7:2",
+    "base-link v12:1+neck v7:1",
+    "left-hip-yaw v5:1+servo_up v7:1",
+    "left-hip-yaw v5:1+servo-fla v4:1",
+    "right-hip-yaw v4:1+left-hip-yaw v5:1+servo_up v7:1",
+    "right-hip-yaw v4:1+left-hip-yaw v5:1+servo-fla v4:1",
+    "left-hip-roll v4:1+servo-fla v4:1",
+    "left-hip-roll v4:1+servo-fla v4:2",
+    "left-hip-roll v4:1+Servo v2:1",
+    "left-hip-roll v4:1+Servo v2:2",
+    "right-hip-roll v3:1+left-hip-roll v4:1+servo-fla v4:1",
+    "right-hip-roll v3:1+left-hip-roll v4:1+servo-fla v4:2",
+    "right-hip-roll v3:1+left-hip-roll v4:1+Servo v2:1",
+    "right-hip-roll v3:1+left-hip-roll v4:1+Servo v2:2",
+    "left-hip-pitch v14:1+servo-back v22:1/servo-back",
+    "left-hip-pitch v14:1+servo-back v22:1/Body3",
+    "left-hip-pitch v14:1+servo-back v22:1+servo-up:1",
+    "left-hip-pitch v14:1+servo-back v22:1+servo-fla v4:1",
+    "left-hip-pitch v14:1+servo-back v22:1+fla-back:1",
+    "left-hip-pitch v14:1+servo-back v22:2/servo-back",
+    "left-hip-pitch v14:1+servo-back v22:2/Body3",
+    "left-hip-pitch v14:1+servo-back v22:2+servo-up:1",
+    "left-hip-pitch v14:1+servo-back v22:2+servo-fla v4:1",
+    "left-hip-pitch v14:1+servo-back v22:2+fla-back:1",
+    "right-hip-pitch v11:1+left-hip-pitch v14:1",
+    "right-hip-pitch v11:1+left-hip-pitch v3(Mirror):1+servo-back v16(Mirror):1/Body1",
+    "right-hip-pitch v11:1+left-hip-pitch v3(Mirror):1+servo-back v16(Mirror):1/servo-back",
+    "right-hip-pitch v11:1+left-hip-pitch v3(Mirror):1+servo-back v16(Mirror):1+servo-up(Mirror):1",
+    "right-hip-pitch v11:1+left-hip-pitch v3(Mirror):1+servo-back v16(Mirror):1+servo-fla v3(Mirror):1",
+    "right-hip-pitch v11:1+left-hip-pitch v3(Mirror):1+servo-back v16(Mirror):1+fla-back(Mirror):1",
+    "right-hip-pitch v11:1+left-hip-pitch v3(Mirror):1+servo-back v16(Mirror):2/Body1",
+    "right-hip-pitch v11:1+left-hip-pitch v3(Mirror):1+servo-back v16(Mirror):2/servo-back",
+    "right-hip-pitch v11:1+left-hip-pitch v3(Mirror):1+servo-back v16(Mirror):2+servo-up(Mirror):1",
+    "right-hip-pitch v11:1+left-hip-pitch v3(Mirror):1+servo-back v16(Mirror):2+servo-fla v3(Mirror):1",
+    "right-hip-pitch v11:1+left-hip-pitch v3(Mirror):1+servo-back v16(Mirror):2+fla-back(Mirror):1",
+    "left-knee v6:1+servo_up v7:1",
+    "left-knee v6:1+servo-fla v4:1",
+    "right-knee v2:1+left-knee v6:1+servo_up v7:1",
+    "right-knee v2:1+left-knee v6:1+servo-fla v4:1",
+    "left-ankle v10:1/Body3",
+    "left-ankle v10:1/Body5",
+    "left-ankle v10:1+duck-foot v7:1",
+    "left-ankle v10:1+servo-back v22:1/Body3",
+    "left-ankle v10:1+servo-back v22:1+Servo v2:1",
+    "left-ankle v10:1+servo-back v22:1+servo-fla v4:1",
+    "left-ankle v10:1+servo-back v22:1+fla-back:1",
+    "left-ankle v10:1+servo-fla v4:1",
+    "right-ankle v7:1+left-ankle v10:1",
+    "right-ankle v7:1+left-ankle v4(Mirror):1/Body2",
+    "right-ankle v7:1+left-ankle v4(Mirror):1/Body3",
+    "right-ankle v7:1+left-ankle v4(Mirror):1+servo-fla v3(Mirror):1",
+    "right-ankle v7:1+left-ankle v4(Mirror):1+duck-foot v4(Mirror):1",
+    "right-ankle v7:1+left-ankle v4(Mirror):1+servo-back v17(Mirror):1/Body1",
+    "right-ankle v7:1+left-ankle v4(Mirror):1+servo-back v17(Mirror):1+Servo v1(Mirror):2",
+    "right-ankle v7:1+left-ankle v4(Mirror):1+servo-back v17(Mirror):1+servo-up(Mirror):1",
+    "right-ankle v7:1+left-ankle v4(Mirror):1+servo-back v17(Mirror):1+servo-fla v3(Mirror):2",
+    "right-ankle v7:1+left-ankle v4(Mirror):1+servo-back v17(Mirror):1+fla-back(Mirror):1",
+    "neck v7:1+servo-back v22:1/Body3",
+    "neck v7:1+servo-back v22:1+servo-fla v4:1",
+    "neck v7:1+servo-back v22:1+fla-back:1",
+    "neck v7:1+servo-back v22:2/Body3",
+    "neck v7:1+servo-back v22:2+servo-fla v4:1",
+    "neck v7:1+servo-back v22:2+fla-back:1",
+    "neck-up v4:1+servo-back v22:1",
+    "neck-up v4:1+servo-back v22:2",
+    "head-yaw v5:1+head v9:1+zhoucheng:1",
+    "head-yaw v5:1+head v9:1+servo-back v22:1",
+    "head-yaw v5:1+head v9:1+servo-fla v4:1",
+    "head-yaw v5:1+head v9:1+mouth-up:1",
+    "head-yaw v5:1+head v9:1+head-roll:1",
+    "head-roll v5:1+head v9:1+zhoucheng:1",
+    "head-roll v5:1+head v9:1+servo-back v22:1",
+    "head-roll v5:1+head v9:1+servo-fla v4:1",
+    "head-roll v5:1+head v9:1+head-yaw:1",
+    "head-roll v5:1+head v9:1+mouth-up:1",
+    "head-roll v5:1+head v9:1+head-roll:1+servo-back v22:2/Body3",
+    "head-roll v5:1+head v9:1+head-roll:1+servo-back v22:2+servo-fla v4:1",
+    "head-roll v5:1+head v9:1+head-roll:1+servo-back v22:2+fla-back:1",
+    "head-roll v5:1+head v9:1+head-roll:1+servo-back v22:3/Body3",
+    "head-roll v5:1+head v9:1+head-roll:1+servo-back v22:3+servo-fla v4:1",
+    "head-roll v5:1+head v9:1+head-roll:1+servo-back v22:3+fla-back:1",
+    "mouth-up v4:1+head v9:1+zhoucheng:1",
+    "mouth-up v4:1+head v9:1+servo-back v22:1",
+    "mouth-up v4:1+head v9:1+servo-fla v4:1",
+    "mouth-up v4:1+head v9:1+head-yaw:1",
+    "mouth-up v4:1+head v9:1+head-roll:1"
+  ],
+  "errors": [],
+  "warnings": [
+    "joint Revolute 1 still has Fusion's default name; give it the robot's joint name",
+    "joint Revolute 3 still has Fusion's default name; give it the robot's joint name",
+    "joint Revolute 4 still has Fusion's default name; give it the robot's joint name",
+    "joint Revolute 5 still has Fusion's default name; give it the robot's joint name",
+    "joint Revolute 6 still has Fusion's default name; give it the robot's joint name",
+    "joint Revolute 7 still has Fusion's default name; give it the robot's joint name",
+    "joint Revolute 8 still has Fusion's default name; give it the robot's joint name",
+    "joint Revolute 9 still has Fusion's default name; give it the robot's joint name",
+    "joint Revolute 10 still has Fusion's default name; give it the robot's joint name",
+    "joint Revolute 11 still has Fusion's default name; give it the robot's joint name",
+    "joint Revolute 12 still has Fusion's default name; give it the robot's joint name",
+    "joint Revolute 13 still has Fusion's default name; give it the robot's joint name",
+    "joint Revolute 14 still has Fusion's default name; give it the robot's joint name",
+    "joint Revolute 15 still has Fusion's default name; give it the robot's joint name",
+    "joint Revolute 16 still has Fusion's default name; give it the robot's joint name"
+  ],
+  "root": "base-link v12:1",
+  "mjcf": "MJCF/robot-v13/robot-v13.xml",
+  "meshes": 49,
+  "passed": true
+}

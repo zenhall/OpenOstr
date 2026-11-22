@@ -1,0 +1,30 @@
+[project]
+name = "ostrbot"
+version = "0.1.0"
+description = "OpenOstr: a low-cost 15-servo biped (EM-2030 + ESP32-S3), host tools, simulation and deployment."
+license = {text = "MIT"}
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "mujoco==3.2.7",
+    "gymnasium==1.0.0",
+    "stable-baselines3==2.4.0",
+    "torch==2.5.1",
+    "numpy==1.26.4",
+    "pyserial==3.5",
+    "PyYAML==6.0.2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.1.1",
+    # Firmware toolchain driver; the ESP32 platform/core version is pinned in
+    # firmware/platformio.ini, not here.
+    "platformio==6.1.16",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["ostrbot*"]

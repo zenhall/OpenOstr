@@ -1,0 +1,89 @@
+# robot v14 with a policy fine-tuned from microduck's (docs/results/2026-11-07-microduck-finetune.md). Training doesn't read this
+# file, scripts/md_ft/v14_env.py is the recipe. This is the CPU env for evaluation and scripts/run_md.py --sim: the model, the
+# servo fit of configs/robot_v14_neck_back_side_walk.yaml, and the crouch with the sole flat (gait.hip_roll_stance), as the
+# policy's default pose. reference false: no reference gait, action 0 is that pose.
+env: ref_walk
+model_dir: models/robot_v14_neck_back
+sim: {physics_dt: 0.002, control_period: 0.02}
+gait: {period: 0.45, duty: 0.6, swing_height: 0.015, height_offset: 0.008, hip_roll: 0.0, hip_roll_stance: -0.05, trunk_roll: 0.0, vx_max: 0.15}   # the reference table is unused, only its crouch counts
+actuator:
+  servo: em3
+  kp: 0.93
+  torque_limit: 0.21
+  rated_torque: 0.074
+  no_load_speed: 12.6
+  damping: 0.032
+  armature: 0.0005
+  frictionloss: 0.012
+  deadband: 0.0
+  profile_acc: 0.0
+  joints:
+    hip_roll: {kp: 1.0486, damping: 0.02554, torque_limit: 0.1328, frictionloss: 0.02032, delay_extra: -0.0027}
+    hip_yaw: {kp: 1.9811, damping: 0.03959, torque_limit: 0.2462, frictionloss: 0.00147, delay_extra: 0.0112}
+    neck: {kp: 1.35, damping: 0.02439, torque_limit: 0.195, frictionloss: 0.01062, delay_extra: 0.0175}
+  backlash: {deg: 2.0, encoder: servo}
+body: {foot_friction: 0.8}
+sensors: {counts_per_rad: 572.9577951308232, gravity_noise: 0.015, gyro_noise: 0.03, gyro_bias: 0.02, imu_mount_deg: 8.0, joint_offset: 0.035}
+randomize:
+  kp_scale: [0.7, 1.4]
+  torque_scale: [0.8, 1.15]
+  damping_scale: [0.7, 1.5]
+  per_joint_servo: true
+  armature_scale: [0.5, 2.0]
+  frictionloss_scale: [0.5, 2.0]
+  mass_scale: [0.9, 1.1]
+  payload: {body: trunk_battery, mass: [0.07, 0.115], shift: [0.015, 0.01, 0.01], frame: trunk}
+  friction_scale: [0.5, 2.5]
+  floor_friction: true
+  delay: [0.02, 0.036]
+  deadband: [0.0, 0.02]
+  backlash_deg: [1.0, 3.5]
+  backlash_deg_joints: {hip_roll: [2.5, 5.0]}
+task:
+  reference: false
+  free_rewards: true
+  clock_obs: false
+  cmd_vx: [0.0, 0.3]
+  cmd_change_prob: 0.0
+  random_phase_prob: 0.0
+  episode_seconds: 100.0
+  action_scale: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+  action_filter_alpha: 1.0
+  target_rate_limit: 0.0
+  push_vel: 0.3
+  push_interval: [3.0, 6.0]
+  stand_prob: 0.0
+  fall_tilt_deg: 70.0
+  fall_drop: 1.0
+reward:
+  air_time: 3.0
+  air_time_dense: true
+  air_time_min: 0.125
+  air_time_max: 0.3
+  air_time_cmd_min: 0.01
+  ang_track: 2.0
+  ang_track_sigma: 0.5
+  foot_clearance: 2.0
+  swing_height: 0.25
+  feet_height_lowest: true
+  swing_peak_target: 0.02
+  contact: 0.0
+  swing_threshold: 0.004
+  vx: 2.0
+  vx_sigma: 0.316
+  vy: 0.0
+  heading: 0.0
+  yaw_rate: 0.0
+  upright: 2.0
+  upright_sigma: 0.05
+  pose: 1.0
+  pose_std: [0.3, 0.05, 0.4, 0.4, 0.25, 0.5]
+  pose_std_stand: [0.1, 0.05, 0.15, 0.15, 0.1, 0.25]
+  body_ang_vel: 0.05
+  slip: 0.1
+  action_rate: 1.0
+  torque: 0.0
+  torque_ref: 0.1
+  alive: 0.0
+  fall: 0.0
+ppo: {n_envs: 1, n_steps: 1024, batch_size: 1024, n_epochs: 1, learning_rate: 0.0003, gamma: 0.99, gae_lambda: 0.95, ent_coef: 0.0, net_arch: [512, 256, 128], log_std_init: -2.3, total_timesteps: 0}
