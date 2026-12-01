@@ -26,15 +26,16 @@ mechanical/
 
 | 文件 | 作用 | 数量 | 尺寸 (mm) |
 | --- | --- | ---: | --- |
-| `Base-link.stl` | 躯干主体：装两侧髋 yaw 舵机、电池和电路 | 1 | 48 × 51 × 35 |
+| `Base-link.stl` | 躯干主体：装两侧髋 yaw 舵机、电池和电路 | 1 | 48 × 55 × 37 |
 | `base-link-xiao.stl` | 躯干小件，与 Base-link 配合 | 1 | 12 × 5 × 31 |
 | `shell.stl` | 躯干外壳 | 1 | 70 × 102 × 93 |
+| `base-link-shell.stl` | 躯干外壳（2026-12-01 新增） | 1 | 80 × 86 × 96 |
 
 ### 腿（每条腿 5 个舵机：髋 yaw → 髋 roll → 髋 pitch → 膝 → 踝）
 
 | 文件 | 作用 | 数量 | 尺寸 (mm) |
 | --- | --- | ---: | --- |
-| `left-hip-yaw.stl` / `right-hip-yaw.stl` | 髋 yaw 连杆，装髋 roll 舵机 | 各 1 | 35 × 17 × 23 |
+| `left-hip-yaw.stl` / `right-hip-yaw.stl` | 髋 yaw 连杆，装髋 roll 舵机 | 各 1 | 37 × 17 × 23 |
 | `left-hip-roll.stl` / `right-hip-roll.stl` | 髋 roll 的 L 件（2026-11-19 加固版：两侧支撑，另一侧加从动轴） | 各 1 | 27 × 12 × 33 |
 | `left-hip-pitch.stl` / `right-hip-pitch.stl` | 大腿，装髋 pitch 和膝舵机 | 各 1 | 50 × 38 × 24 |
 | `left-hip-pitch-up.stl` / `right-hip-pitch-up.stl` | 大腿盖板 | 各 1 | 29 × 17 × 4 |
@@ -50,8 +51,9 @@ mechanical/
 | `neck-head-yaw.stl` | 颈到头 yaw 的连接件 | 1 | 21 × 12 × 31 |
 | `head-yaw.stl` | 头 yaw 支架 | 1 | 32 × 19 × 23 |
 | `head-up.stl` / `head-bottom.stl` | 头部上下件 | 各 1 | 31 × 19 × 24 |
-| `head-back.stl` | 头部后件 | 1 | 78 × 46 × 18 |
-| `mouth-up.stl` / `mouth-bottom.stl` | 上嘴 / 下嘴 | 各 1 | 31 × 48 × 30 / 78 × 58 × 37 |
+| `head-back.stl` | 头部后件 | 1 | 79 × 50 × 20 |
+| `head-shell.stl` | 头部外壳（2026-12-01 新增） | 1 | 75 × 99 × 39 |
+| `mouth-up.stl` / `mouth-bottom.stl` | 上嘴 / 下嘴 | 各 1 | 83 × 59 × 19 / 76 × 35 × 34 |
 
 ### 舵机座（通用件）
 
@@ -63,6 +65,8 @@ mechanical/
 > 舵机座数量是按 CAD 装配树估的，装配前请对照 `MJCF/robot-v14/robot-v14.xml` 里 `servo-back` / `servo-up` 的出现次数核对。
 
 仿真模型 `models/robot_v14_*` 来自 11-19 加固**之前**的 CAD 导出；加固只改了髋 roll 的支撑方式，对质量和关节位置影响很小，训练里用结构弹簧范围覆盖。
+
+**2026-12-01 更新的打印件**：`Base-link`、`left-/right-hip-yaw`、`head-back`、`mouth-up`、`mouth-bottom`，新增 `base-link-shell`、`head-shell`。新的头和外壳比 `models/robot_v14_*` 里的更重（颈俯仰轴承载约 125 g：称重 97.9 g 加颈部连杆的 CAD 值 27.6 g；v14 实测 98.8 g）。仓库里的仿真模型和策略 `w1@2899` 仍是按 v14 的头训练的，没有在新头上验证过；我们在新头上试过的 v14 策略会摔倒，按新件打印需要重新导出模型并重训。
 
 ## 3. 脚底硅胶套模具（`stl/sole-mold/`）
 
