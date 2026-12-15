@@ -1,6 +1,6 @@
 # 3. 固件（ESP32-S3）
 
-工程在 `firmware/`（PlatformIO，Arduino-ESP32 2.0.14）。板子：ESP32-S3-DevKitC-1 **N16R8**，引脚见 [hardware/README.md §2](../hardware/README.md#2-引脚表)。
+工程在 `firmware/`（PlatformIO，Arduino-ESP32 2.0.14）。板子：ESP32-S3-DevKitC-1 **N16R8**，引脚见 [hardware/README.md §2.1](../hardware/README.md#引脚表)。
 
 ## 3.1 两种运行方式
 

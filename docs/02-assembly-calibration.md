@@ -25,7 +25,7 @@
 
 ### ① `view`：认识模型
 
-看清每个关节的位置、ID 和正方向（黄色箭头指向 +）。ID 表见 [hardware/README.md §3](../hardware/README.md#3-舵机-id)。
+看清每个关节的位置、ID 和正方向（黄色箭头指向 +）。ID 表见 [hardware/README.md §4](../hardware/README.md#4-舵机-id)。
 
 ### ② `prep`：装配前，逐个写 ID
 
