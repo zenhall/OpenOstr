@@ -39,6 +39,13 @@
 // observation, runs the network and puts the targets through BipedSafety like a host action, then writes them.
 // BIPED_AUTOSTART supplies compiled calibration/gains and one BOOT-triggered run per reset.
 // HELLO or DISARM cancels that run and restores host control. ARM/limits use BipedSafety.
+//
+// 2026-11-30 (docs/results/2026-11-30-wifi-firmware.md): the board's own runs are md_modes.h's (WALK = the BOOT run,
+// GETUP = B, TOPRONE = C, RECOVER = A with C -> B -> A after a fall), started by BOOT or over WiFi; A, B and C are
+// all compiled in (md_policies.h) and the active one is copied into internal RAM at each hand-over, with the targets
+// blended over kBlendCycles. WiFi (net_server.cpp, core 0) reaches this loop only through net_bridge.h: a command
+// queue drained here without blocking, a status snapshot copied out every cycle, and the DISARM flag checked at the
+// top of every loop() and right after every sweep. Runs are logged into a ring of records (md_run_log.h).
 
 #include <Arduino.h>
 #include <Preferences.h>
@@ -55,15 +62,34 @@
 #include "mahony.h"
 #include "protocol.h"
 #include "em3_bus.h"
+#ifdef OSTR_BOARD_V1
+#if !ARDUINO_USB_MODE || !ARDUINO_USB_CDC_ON_BOOT
+#error "OSTR_BOARD_V1 talks over the S3's native USB: build with -DARDUINO_USB_MODE=1 -DARDUINO_USB_CDC_ON_BOOT=1"
+#endif
+#ifdef OSTR_BUS_RTS_DIR
+#include <driver/uart.h>
+#endif
+#endif
 #ifdef BIPED_ONBOARD
 #include <esp_heap_caps.h>
 
 #include "md_onboard.h"
-#include "md_policy_weights.h"  // scripts/export_md_onboard.py
+#include "md_policies.h"  // scripts/export_md_onboard.py --a/--b/--c
 #ifdef BIPED_AUTOSTART
-#include "md_autowalk.h"
+#include <esp_app_format.h>
+#include <esp_ota_ops.h>
+#include <esp_random.h>
+#include <freertos/queue.h>
+#include <freertos/semphr.h>
+
+#include <atomic>
+
+#include "md_autowalk.h"   // MdBootButton
+#include "md_flash_esp.h"
+#include "md_modes.h"
 #include "md_run_log.h"
 #include "md_robot_setup.h"  // scripts/export_md_autostart.py
+#include "net_bridge.h"
 #endif
 #endif
 
@@ -157,6 +183,23 @@ uint32_t g_logs_dropped = 0;
 Incoming g_deferred;
 bool g_have_deferred = false;
 
+#ifdef OSTR_BOARD_V1
+// ---- controller board v1 (board_config.h) ------------------------------------
+// Serial is the S3's USB-Serial-JTAG (HWCDC). Its queue drains only while a host reads the port: with no
+// host (board runs on the battery, or the cable in a Mac with the port closed) a full queue would make
+// HWCDC::write() wait up to 100 ms per call once a host has been seen since boot (the core's default after
+// the first connect). setup() sets that wait to 0 and SendFrame() queues whole frames or none.
+uint32_t g_usb_tx_dropped = 0;  // frames not queued since boot: no room (no host reading)
+float g_vbat_v = 0.0f;          // battery at the board (GPIO1 divider), filtered; 0 before the first read
+float g_vbat_min_v = 0.0f;      // lowest g_vbat_v since the stats reset
+uint32_t g_vbat_next_us = 0;
+constexpr uint32_t kVbatPeriodUs = 100000;  // 10 Hz, only in slack before the next sweep
+constexpr uint32_t kVbatSlackUs = 500;      // one ADC read takes tens of us
+bool g_led_on = false;
+// The host's OTA check (scripts/ostrbot_wifi.py ota) looks for this text in the image; the boot log prints it.
+#define OSTR_BOARD_TAG "OSTRBOT_BOARD=ostr_v1;"
+#endif
+
 #ifdef BIPED_ONBOARD
 // ---- the on-board policy ------------------------------------------------------
 MdNet g_ram_net;                   // the weights copied into internal RAM, when they fit
@@ -176,10 +219,68 @@ uint32_t g_md_action_seq = 0;
 bool g_md_report = false;          // g_md_frame is this cycle's, send it after the state frame
 BipedPolicyFrame g_md_frame;
 #ifdef BIPED_AUTOSTART
-MdAutoWalk g_auto;
+MdModes g_modes;
+PoseFb g_pose_fb;                  // a POSE's standing feedback test (pose_fb.h); reset at every run's start
+uint32_t g_pose_fb_us = 0;         // its previous step, for the low-pass's dt
+bool g_pose_fb_stepped = false;
+PoseGait g_pose_gait;              // a POSE's stepping rhythm with foot placement (pose_gait.h); reset at every run's start
+uint32_t g_pose_gait_us = 0;       // its previous step, for the foot's slew
+bool g_pose_gait_stepped = false;
 MdBootButton g_boot_button;
 MdRunLog g_run_log;
+EspMdFlash g_log_flash;
 uint16_t g_auto_start[kBipedSlots] = {};
+// The board owns the robot from boot and from every board run's start until a USB HELLO / DISARM; then a host does.
+bool g_board_owns = true;
+uint32_t g_usb_rx_us = 0;          // the last USB frame that was not a PING
+bool g_usb_seen = false;
+constexpr uint32_t kUsbActiveUs = 2000000;
+// Policies: per role (1 A, 2 B, 3 C) the source (a PSRAM copy, else flash), and the one internal-RAM buffer the
+// active one runs from.
+const MdNet* g_src_net[4] = {};
+MdNet g_psram_net[4];
+uint8_t* g_ram_buf = nullptr;
+uint8_t g_ram_mask = 0;  // layers of the active policy in internal RAM (bit i: layer i)
+uint8_t g_loaded_role = 0;
+uint8_t g_policy_mem = 2;
+uint16_t g_copy_us = 0;
+bool g_skip_infer = false;         // the weights were copied this cycle: observe, hold the targets, no inference
+uint16_t g_infer_max_us = 0;
+// Hand-over blend: the targets go from where they were to the new policy's over kBlendCycles (0.2 s).
+constexpr int kBlendCycles = 10;
+uint16_t g_blend_from[kBipedSlots] = {};
+int g_blend_k = -1;                // -1: no blend
+bool g_blend_startup = false;      // the run started with this blend (fallen start): drop the startup bounds after
+uint8_t g_logged_role = 0;
+uint32_t g_hold_log_us = 0;
+constexpr uint32_t kHoldLogUs = 5000000;  // a WALK run's log keeps 5 s of the final stand
+// WiFi bridge (net_bridge.h).
+std::atomic<bool> g_net_disarm{false};
+QueueHandle_t g_cmd_q = nullptr;
+SemaphoreHandle_t g_reply_sem = nullptr;
+SemaphoreHandle_t g_submit_mutex = nullptr;
+struct CmdEnvelope {
+  NetCmd cmd;
+  uint32_t gen;
+};
+NetReply g_reply;
+volatile uint32_t g_reply_gen = 0;
+uint32_t g_submit_gen = 0;
+portMUX_TYPE g_status_mux = portMUX_INITIALIZER_UNLOCKED;
+NetStatus g_status;
+NetStatus g_stats;                 // the timing counters, kept here, copied into g_status
+uint32_t g_loop_prev_us = 0;
+uint32_t g_boot_id = 0;
+char g_build_id[64] = "";
+bool g_ota_active = false;
+bool g_ota_pending = false;        // this image boots for the first time after an OTA: not yet marked valid
+bool g_ota_bench = false;          // ... and may be marked valid without servo answers (ota --bench)
+uint32_t g_healthy_cycles = 0;
+Preferences g_net_prefs;
+void ModesStep(const BipedSample& sample, const float gravity[3], const float rate[3]);
+void NoteCycle(uint32_t cycle_us, uint32_t sweep_us);
+void DoNetDisarm();
+void PublishStatus(const float gravity[3], bool imu_ok, uint16_t pos_valid, uint8_t volt_min);
 #endif
 #endif
 
@@ -197,8 +298,38 @@ void SendFrame(size_t len) {
 #ifdef BIPED_AUTOSTART
   if (len > 0) g_run_log.Append(g_tx, len);
 #endif
+#ifdef OSTR_BOARD_V1
+  if (len > 0) {
+    if (Serial.availableForWrite() >= static_cast<int>(len)) {
+      Serial.write(g_tx, len);
+    } else {
+      ++g_usb_tx_dropped;
+    }
+  }
+#else
   if (len > 0) Serial.write(g_tx, len);
+#endif
 }
+
+#ifdef OSTR_BOARD_V1
+// Between sweeps: the status LED (lit with torque on, else a 1 Hz blink while the loop runs) and, at 10 Hz and
+// only with time to spare before the next sweep, one battery reading.
+void BoardIdle() {
+  const bool led = g_torque_on || ((millis() / 500) & 1u) != 0;
+  if (led != g_led_on) {
+    g_led_on = led;
+    digitalWrite(kStatusLedPin, led ? HIGH : LOW);
+  }
+  const uint32_t t = micros();
+  if (static_cast<int32_t>(t - g_vbat_next_us) < 0 || static_cast<int32_t>(g_next_sample_us - t) < static_cast<int32_t>(kVbatSlackUs)) {
+    return;
+  }
+  g_vbat_next_us = t + kVbatPeriodUs;
+  const float v = static_cast<float>(analogReadMilliVolts(kVbatSensePin)) * 1e-3f * kVbatDivider;
+  g_vbat_v = g_vbat_v == 0.0f ? v : g_vbat_v + 0.3f * (v - g_vbat_v);  // ~0.3 s time constant at 10 Hz
+  if (g_vbat_min_v == 0.0f || g_vbat_v < g_vbat_min_v) g_vbat_min_v = g_vbat_v;
+}
+#endif
 
 void SendAck(uint32_t ack_seq, MsgType ref_type, AckCode code, uint16_t detail = 0) {
   AckFrame ack;
@@ -802,11 +933,56 @@ void ReportGains() {
 
 // ---- protocol -------------------------------------------------------------
 
+#ifdef BIPED_AUTOSTART
+void LoadRole(uint8_t role);
+bool RestoreCompiledSetup();
+
+// NET_CONFIG over USB (scripts/wifi_provision.py): one setting into NVS, never sent back. Disarmed only.
+void HandleNetConfig(const NetConfigFrame& f) {
+  AckCode code = AckCode::kOk;
+  const NetKey key = static_cast<NetKey>(f.key);
+  if (g_safety.mode() == Mode::kArmed || g_torque_on || g_modes.active()) {
+    code = AckCode::kRejectedArmed;
+  } else if (!g_net_prefs.begin("ostrnet", false)) {
+    code = AckCode::kBadLength;
+  } else {
+    char text[kNetConfigValueMax + 1] = {};
+    memcpy(text, f.value, f.len);
+    switch (key) {
+      case NetKey::kErase: g_net_prefs.clear(); break;
+      case NetKey::kSsid: g_net_prefs.putString("ssid", text); break;
+      case NetKey::kPassword: g_net_prefs.putString("pass", text); break;
+      case NetKey::kHostname: g_net_prefs.putString("host", text); break;
+      case NetKey::kApPassword:
+        if (f.len != 0 && f.len < 8) code = AckCode::kBadLength;  // WPA2 needs 8
+        else g_net_prefs.putString("appass", text);
+        break;
+      case NetKey::kWifiMode: g_net_prefs.putString("mode", text); break;
+      case NetKey::kToken:
+        if (f.len != 32) code = AckCode::kBadLength;
+        else g_net_prefs.putBytes("token", f.value, 32);
+        break;
+      case NetKey::kApply: break;
+      default: code = AckCode::kUnknownType;
+    }
+    g_net_prefs.end();
+    if (key == NetKey::kApply && code == AckCode::kOk) NetRequestApply();
+  }
+  SendAck(f.seq, MsgType::kNetConfig, code, f.key);
+}
+#endif
+
 void HandleIncoming(const Incoming& frame, uint32_t now_us) {
 #ifdef BIPED_AUTOSTART
-  if (frame.type == MsgType::kCommand &&
-      frame.command.command == static_cast<uint8_t>(Command::kReadRunLog)) {
-    const bool safe = g_safety.mode() != Mode::kArmed && !g_torque_on && g_torque_off_pending == 0;
+  const bool is_cmd = frame.type == MsgType::kCommand;
+  const uint8_t cmd_code = is_cmd ? frame.command.command : 0;
+  if (!(is_cmd && cmd_code == static_cast<uint8_t>(Command::kPing))) {
+    g_usb_rx_us = now_us;
+    g_usb_seen = true;
+  }
+  if (is_cmd && cmd_code == static_cast<uint8_t>(Command::kReadRunLog)) {
+    const bool safe = g_safety.mode() != Mode::kArmed && !g_torque_on && g_torque_off_pending == 0 &&
+                      !g_modes.active() && !g_ota_active;
     const bool started = safe && g_run_log.StartExport();
     SendAck(frame.command.seq, MsgType::kCommand, started ? AckCode::kOk : AckCode::kRejectedNotArmed);
     if (started) {
@@ -815,22 +991,26 @@ void HandleIncoming(const Incoming& frame, uint32_t now_us) {
     }
     return;
   }
-  if (g_run_log.busy() && frame.type == MsgType::kCommand &&
-      frame.command.command == static_cast<uint8_t>(Command::kArm)) {
+  if (frame.type == MsgType::kNetConfig) {
+    HandleNetConfig(frame.net_config);
+    return;
+  }
+  if ((g_run_log.busy() || g_ota_active) && is_cmd && cmd_code == static_cast<uint8_t>(Command::kArm)) {
     SendAck(frame.command.seq, MsgType::kCommand, AckCode::kRejectedNotArmed);
     return;
   }
-  if (frame.type == MsgType::kCommand &&
-      (frame.command.command == static_cast<uint8_t>(Command::kHello) ||
-       frame.command.command == static_cast<uint8_t>(Command::kDisarm))) {
-    g_auto.Stop();
+  if (is_cmd && (cmd_code == static_cast<uint8_t>(Command::kHello) ||
+                 cmd_code == static_cast<uint8_t>(Command::kDisarm))) {
+    // The host takes over: a board run stops at once (its torque goes off with the command below).
+    if (g_modes.active()) g_modes.Stop(MdReason::kHostTakeover);
+    g_board_owns = false;
     g_md_active = g_md_cmd_run = 0;
     g_md_have_cmd = false;
-  } else if (g_auto.phase() != MdAutoWalk::Phase::kStopped) {
-    // Ownership stays on the board until HELLO or DISARM. No mixing host actions
-    // with the ramp or automatic run, and no changing calibration during countdown.
-    if (frame.type != MsgType::kCommand ||
-        frame.command.command != static_cast<uint8_t>(Command::kPing)) return;
+    g_blend_k = -1;
+  } else if (g_board_owns || g_modes.active()) {
+    // Ownership stays on the board until HELLO or DISARM. No mixing host actions with a board run, and no
+    // changing calibration during its countdown.
+    if (!is_cmd || cmd_code != static_cast<uint8_t>(Command::kPing)) return;
   }
 #endif
   switch (frame.type) {
@@ -942,6 +1122,9 @@ void HandleIncoming(const Incoming& frame, uint32_t now_us) {
     g_decoder.Reset();
     g_request = em3::GainRequest();  // a new session starts from the defaults
 #ifdef BIPED_ONBOARD
+#ifdef BIPED_AUTOSTART
+    if (g_safety.mode() != Mode::kArmed) LoadRole(1);  // a host's BIPED_POLICY_SETUP names A
+#endif
     g_md.ClearSetup();
     g_md_active = g_md_cmd_run = 0;
     g_md_have_cmd = false;
@@ -1005,104 +1188,428 @@ void LogAlarm(size_t j, uint32_t alarms_before) {
 
 #ifdef BIPED_ONBOARD
 #ifdef BIPED_AUTOSTART
-void StopAuto() {
-  g_auto.Stop();
-  g_md_active = g_md_cmd_run = 0;
-  CommandFrame off;
-  off.command = static_cast<uint8_t>(Command::kDisarm);
-  g_safety.OnCommand(off, micros());
-  if (g_torque_on) EndSession();
-  SendLogAlways(LogLevel::kWarn, "auto stopped; reset to retry");
+const char* PhaseName(MdPhase p) {
+  static const char* const kNames[] = {"idle", "wait", "ramp", "stand", "walk", "hold", "toprone", "getup",
+                                       "done", "stopped", "pose"};
+  const unsigned i = static_cast<unsigned>(p);
+  return i < sizeof(kNames) / sizeof(kNames[0]) ? kNames[i] : "?";
 }
 
-void AutoStep(const BipedSample& sample, const float gravity[3], const float rate[3]) {
-  using Phase = MdAutoWalk::Phase;
-  const Phase before = g_auto.phase();
-  if (before == Phase::kStopped || before == Phase::kIdle) return;
-  float trunk[3] = {}, speed2 = 0.0f;
-  const auto& setup = g_md.setup();
-  for (int r = 0; r < 3; ++r) {
-    for (int c = 0; c < 3; ++c) trunk[r] += setup.mount[3 * r + c] * gravity[c];
-    speed2 += rate[r] * rate[r];
+// The policy of `role` into the internal-RAM buffer (or, without one, run from its source), ~3-6 ms.
+void LoadRole(uint8_t role) {
+  if (role < 1 || role > 3 || g_src_net[role] == nullptr || role == g_loaded_role) return;
+  const uint32_t t0 = micros();
+  if (g_ram_buf != nullptr) {
+    MdNetPlace(*g_src_net[role], g_ram_buf, g_ram_mask, &g_ram_net);
+    g_md.set_net(&g_ram_net);
+  } else {
+    g_md.set_net(g_src_net[role]);
   }
-  // Upright within 15 degrees, with little angular motion for one second.
-  const bool stable = trunk[2] < -0.9659258f && speed2 < 0.25f;
-  const uint16_t outside = before == Phase::kWait ? g_safety.drive_out_of_range_mask(true) : 0;
-  const bool ready = before == Phase::kWait
-      ? g_md.have_setup() && g_bias.calibrated() && sample.imu_ok && stable &&
-        g_safety.mode() == Mode::kDisarmed && g_safety.all_pos_valid() && outside == 0 && g_state_seq != 0
-      : g_safety.mode() == Mode::kArmed && sample.imu_ok;
-  uint32_t now = micros();
-  g_auto.Tick(now, ready, stable);
-  const Phase phase = g_auto.phase();
-  if (phase == Phase::kIdle) {
-    // A failed preflight has not enabled torque. Let the user correct the
-    // condition and make a new, explicit press instead of requiring a reset.
-    if (!g_md.have_setup()) SendLogAlways(LogLevel::kWarn, "auto blocked: policy setup missing");
-    if (!g_bias.calibrated()) SendLogAlways(LogLevel::kWarn, "auto blocked: IMU bias; hold still");
-    if (!sample.imu_ok) SendLogAlways(LogLevel::kWarn, "auto blocked: IMU sample missing");
-    if (!(trunk[2] < -0.9659258f)) SendLogAlways(LogLevel::kWarn, "auto blocked: trunk tilt >=15deg");
-    if (!(speed2 < 0.25f)) SendLogAlways(LogLevel::kWarn, "auto blocked: robot moving");
-    if (!g_safety.all_pos_valid()) SendLogAlways(LogLevel::kWarn, "auto blocked: servo reading missing");
-    for (size_t j = 0; j < kJ; ++j) {
-      if (!Has(outside, j) || !g_safety.pos_valid(j)) continue;
+  g_copy_us = AgeUs(micros(), t0);
+  g_loaded_role = role;
+}
+
+// The calibration, limits and gains compiled in, for a board run after a USB session dropped them. Disarmed only.
+bool RestoreCompiledSetup() {
+  if (g_safety.mode() == Mode::kArmed) return false;
+  LoadRole(1);
+  if (g_md.Setup(MdRobotSetup()) != AckCode::kOk || g_safety.OnLimits(MdRobotLimits()) != AckCode::kOk) return false;
+  g_request = MdRobotGains();
+  return true;
+}
+
+// The trunk's gravity (unit, trunk axes) from the chip's, through the compiled IMU mount.
+void TrunkGravity(const float chip[3], float out[3]) {
+  static const BipedPolicySetupFrame kSetup = MdRobotSetup();
+  const float* R = kSetup.mount;
+  float n = 0.0f;
+  for (int r = 0; r < 3; ++r) {
+    out[r] = R[3 * r] * chip[0] + R[3 * r + 1] * chip[1] + R[3 * r + 2] * chip[2];
+    n += out[r] * out[r];
+  }
+  n = sqrtf(n);
+  if (n > 0.0f) {
+    for (int r = 0; r < 3; ++r) out[r] /= n;
+  } else {
+    out[0] = out[1] = 0.0f;
+    out[2] = -1.0f;
+  }
+}
+
+MdModeInput BuildModeInput(const BipedSample& sample, const float gravity[3], const float rate[3]) {
+  MdModeInput in;
+  in.now_us = micros();
+  in.armed = g_safety.mode() == Mode::kArmed && g_torque_on;
+  in.imu_ok = sample.imu_ok;
+  TrunkGravity(gravity, in.g);
+  in.rate = sqrtf(rate[0] * rate[0] + rate[1] * rate[1] + rate[2] * rate[2]);
+  if (g_md.have_setup()) {
+    uint16_t counts[kJ];
+    for (size_t j = 0; j < kJ; ++j) counts[j] = g_safety.pos(j);
+    float q[kMdJoints];
+    g_md.JointAngles(counts, q);
+    const MdNet* b = g_src_net[2] != nullptr ? g_src_net[2] : g_src_net[1];
+    float sum = 0.0f;
+    for (size_t j = 0; j < 10; ++j) {
+      const float d = q[j] - b->default_pose[j];
+      sum += d * d;
+    }
+    in.pose_err_b = sqrtf(sum / 10.0f);
+  }
+  in.preflight_ok = g_md.have_setup() && g_bias.calibrated() && g_safety.mode() == Mode::kDisarmed &&
+                    g_safety.limits_set() && g_safety.all_pos_valid() && g_safety.drive_out_of_range_mask(true) == 0 &&
+                    g_state_seq != 0 && !g_ota_active;
+  const uint16_t drive = g_safety.drive_mask();
+  uint8_t vmin = 0;
+  for (size_t j = 0; j < kJ; ++j) {
+    if (!Has(drive, j)) continue;
+    if (g_temp[j] > in.temp_max_c) in.temp_max_c = g_temp[j];
+    if (g_volt[j] > 0 && (vmin == 0 || g_volt[j] < vmin)) vmin = g_volt[j];
+    if (g_safety.pos_valid(j)) {
+      const int e = static_cast<int>(g_safety.targets()[j]) - static_cast<int>(g_safety.pos(j));
+      const uint16_t ae = static_cast<uint16_t>(e < 0 ? -e : e);
+      if (ae > in.track_err_max) in.track_err_max = ae;
+    }
+  }
+  in.volt_min_v = 0.1f * vmin;
+  return in;
+}
+
+// Torque off at the end of a board run (its stop, a guard, a time limit, done).
+void EndRun() {
+  g_md_active = g_md_cmd_run = 0;
+  g_blend_k = -1;
+  g_blend_startup = false;
+  if (g_safety.mode() == Mode::kArmed) {
+    CommandFrame off;
+    off.command = static_cast<uint8_t>(Command::kDisarm);
+    g_safety.OnCommand(off, micros());
+  }
+  if (g_torque_on) EndSession();
+}
+
+void SendModeFrame() {
+  BipedModeFrame f;
+  f.seq = g_state_seq;
+  f.t_us = micros();
+  f.run = static_cast<uint8_t>(g_modes.request().kind);
+  f.phase = static_cast<uint8_t>(g_modes.phase());
+  f.role = static_cast<uint8_t>(g_modes.role());
+  f.reason = static_cast<uint8_t>(g_modes.reason());
+  f.policy_id = f.role != 0 && g_src_net[f.role] != nullptr ? g_src_net[f.role]->policy_id : 0;
+  f.vx = g_modes.request().vx;
+  f.wz = g_modes.request().wz;
+  f.duration_ms = static_cast<uint16_t>(g_modes.request().walk_ms > 65535 ? 65535 : g_modes.request().walk_ms);
+  f.source = static_cast<uint8_t>(g_modes.request().source);
+  SendFrame(EncodeBipedMode(f, g_tx, sizeof(g_tx)));
+  char text[kLogTextMax + 1];
+  snprintf(text, sizeof(text), "run %u %s role %u reason %u att %d", f.run, PhaseName(g_modes.phase()), f.role,
+           f.reason, g_modes.attempts());
+  SendLogAlways(LogLevel::kInfo, text);
+}
+
+// Which policies a run kind needs, all compiled in.
+bool HaveRoles(MdRunKind kind) {
+  switch (kind) {
+    case MdRunKind::kWalk:
+    case MdRunKind::kPose: return g_src_net[1] != nullptr;  // POSE holds A's default pose
+    case MdRunKind::kGetup: return g_src_net[1] != nullptr && g_src_net[2] != nullptr;
+    case MdRunKind::kToprone: return g_src_net[3] != nullptr;
+    case MdRunKind::kRecover: return g_src_net[1] && g_src_net[2] && g_src_net[3];
+    default: return false;
+  }
+}
+
+// Starts a board run (BOOT or WiFi). Refusal reasons go into `why`. While the log's space is still being erased the
+// start is refused (as BOOT was since 2026-11-12); with the log full (unseen runs in the way) only `allow_unlogged`
+// runs, unrecorded (BOOT always: it has no other way to say so; WiFi with nolog=1).
+bool StartRun(const MdRunRequest& r, char* why, size_t why_len, bool allow_unlogged) {
+  const uint32_t now = micros();
+  if (!MdModes::Valid(r)) return snprintf(why, why_len, "bad request"), false;
+  if (!HaveRoles(r.kind)) return snprintf(why, why_len, "policy not built in"), false;
+  if (g_ota_active) return snprintf(why, why_len, "ota in progress"), false;
+  if (g_run_log.saving() || g_run_log.exporting() || (g_run_log.ok() && g_run_log.preparing() && !g_run_log.full())) {
+    return snprintf(why, why_len, "run log busy (saving/erasing); retry in a few s"), false;
+  }
+  if (g_run_log.full() && !allow_unlogged) {
+    return snprintf(why, why_len, "run log full: list/download runs first, or nolog=1"), false;
+  }
+  if (g_safety.mode() == Mode::kFault) return snprintf(why, why_len, "fault latched; clear it first"), false;
+  if (g_safety.mode() == Mode::kArmed || g_torque_on) return snprintf(why, why_len, "armed"), false;
+  if (g_usb_seen && now - g_usb_rx_us < kUsbActiveUs) return snprintf(why, why_len, "usb host active"), false;
+  if (g_modes.active()) return snprintf(why, why_len, "a run is active"), false;
+  if (!g_board_owns || !g_md.have_setup() || !g_safety.limits_set()) {
+    if (!RestoreCompiledSetup()) return snprintf(why, why_len, "compiled setup refused"), false;
+  }
+  // The rhythm's leg table was made around one pose: the pose this build holds (A's default pose) must be it.
+  if (r.gait.any() && !(g_src_net[1] && PoseGait::PoseMatches(g_src_net[1]->default_pose))) {
+    return snprintf(why, why_len, "gait: the leg table is for another pose"), false;
+  }
+  if (!g_modes.Start(r, now)) return snprintf(why, why_len, "refused in phase %s", PhaseName(g_modes.phase())), false;
+  g_board_owns = true;
+  // Every board run arms with the compiled gains; a POSE may bring its own P / D for that one hold.
+  g_request = MdRobotGains();
+  if (r.kind == MdRunKind::kPose) {
+    if (r.pose_p != 0) g_request.p = r.pose_p;
+    if (r.pose_d != 0) g_request.d = r.pose_d;
+    if (r.pose_p != 0 || r.pose_d != 0) {
       char text[kLogTextMax + 1];
-      snprintf(text, sizeof(text), "auto blocked: servo %u pos %u out of range",
-               kBipedServoIds[j], g_safety.pos(j));
+      snprintf(text, sizeof(text), "pose: this hold arms with P %u D %u", g_request.p, g_request.d);
       SendLogAlways(LogLevel::kWarn, text);
     }
-    if (g_safety.mode() != Mode::kDisarmed) SendLogAlways(LogLevel::kWarn, "auto blocked: not disarmed / fault");
-    if (g_state_seq == 0) SendLogAlways(LogLevel::kWarn, "auto blocked: no reference frame");
-    SendLogAlways(LogLevel::kInfo, "auto: idle; fix cause, press BOOT again");
+    if (r.feet_fwd_deg != 0.0f) {
+      char text[kLogTextMax + 1];
+      snprintf(text, sizeof(text), "pose: feet %+.1f deg forward (hips+ankles)", static_cast<double>(r.feet_fwd_deg));
+      SendLogAlways(LogLevel::kWarn, text);
+    }
+    if (r.neck_back_deg != 0.0f) {
+      char text[kLogTextMax + 1];
+      snprintf(text, sizeof(text), "pose: neck %+.1f deg back", static_cast<double>(r.neck_back_deg));
+      SendLogAlways(LogLevel::kWarn, text);
+    }
+  }
+  // The standing feedback test rides on a POSE only (MdModes::Valid); every run starts it afresh, off unless asked.
+  g_pose_fb.Reset(r.fb);
+  g_pose_fb_stepped = false;
+  g_pose_gait.Reset(r.gait);   // the stepping rhythm: the same, and never together with the feedback test
+  g_pose_gait_stepped = false;
+  const uint32_t ids[3] = {g_src_net[1] ? g_src_net[1]->policy_id : 0, g_src_net[2] ? g_src_net[2]->policy_id : 0,
+                           g_src_net[3] ? g_src_net[3]->policy_id : 0};
+  if (!g_run_log.Start(static_cast<uint8_t>(r.kind), static_cast<uint8_t>(r.source), millis(), ids)) {
+    SendLogAlways(LogLevel::kWarn, g_run_log.full() ? "run log FULL: list/download runs; not recording"
+                                                    : "run log not ready: not recording");
+  }
+  if (r.fb.any()) {  // after the record has started: the test's parameters belong in it (scripts/pose_fb_log.py)
+    char text[kLogTextMax + 1];
+    snprintf(text, sizeof(text), "pose fb: %s kp %+.3f kd %+.4f hp %u ms", r.fb.pair == PoseFb::kHip ? "hip" : "ankle",
+             static_cast<double>(r.fb.kp), static_cast<double>(r.fb.kd), r.fb.hp_ms);
+    SendLogAlways(LogLevel::kWarn, text);
+    snprintf(text, sizeof(text), "pose fb: pulse %+.2f deg %u ms every %u", static_cast<double>(r.fb.pulse_deg),
+             r.fb.pulse_ms, r.fb.pulse_every_ms);
+    SendLogAlways(LogLevel::kWarn, text);
+  }
+  if (r.gait.any()) {  // the rhythm's parameters, in the record (lines of at most kLogTextMax characters)
+    const PoseGaitParams& g = r.gait;
+    char text[kLogTextMax + 1];
+    snprintf(text, sizeof(text), "pose gait: f %u push %.2f lift %.2f", g.f_mhz, static_cast<double>(g.push_mm),
+             static_cast<double>(g.lift_mm));
+    SendLogAlways(LogLevel::kWarn, text);
+    snprintf(text, sizeof(text), "pose gait: w %u d %u w %u ramp %u", g.push_w, g.lift_d, g.lift_w, g.ramp_ms);
+    SendLogAlways(LogLevel::kWarn, text);
+    snprintf(text, sizeof(text), "pose gait: roll %+.2f ph %u", static_cast<double>(g.roll_deg), g.roll_ph_deg);
+    SendLogAlways(LogLevel::kWarn, text);
+    snprintf(text, sizeof(text), "pose step: kp %+.2f kd %+.2f ki %+.2f x %.1f", static_cast<double>(g.kp),
+             static_cast<double>(g.kd), static_cast<double>(g.ki), static_cast<double>(g.x_max_mm));
+    SendLogAlways(LogLevel::kWarn, text);
+  }
+  g_logged_role = 0;
+  g_hold_log_us = 0;
+  return true;
+}
+
+// A POSE with the standing feedback test, once the pose is reached: this cycle's offset as an action of the held
+// policy's (rad around its default pose over its action scale), so MdOnboard::Targets turns it into counts the same
+// way as a policy's output. The trunk's pitch and pitch rate are the policy's own observation of them: gravity and
+// the cycle's mean gyro through the IMU mount.
+void PoseFbAction(const float gravity[3], const float rate[3], uint32_t now, float action[kMdJoints]) {
+  float g[3];
+  TrunkGravity(gravity, g);
+  static const BipedPolicySetupFrame kSetup = MdRobotSetup();
+  const float* R = kSetup.mount;
+  const float pitch = atan2f(g[0], -g[2]);
+  const float pitch_rate = R[3] * rate[0] + R[4] * rate[1] + R[5] * rate[2];
+  const float dt = g_pose_fb_stepped ? static_cast<float>(now - g_pose_fb_us) * 1e-6f : 0.02f;
+  g_pose_fb_us = now;
+  g_pose_fb_stepped = true;
+  const float u = g_pose_fb.Step(g_modes.phase_age_us(now) / 1000u, pitch, pitch_rate, dt);
+  if (g_pose_fb.just_on()) {
+    char text[kLogTextMax + 1];
+    snprintf(text, sizeof(text), "pose fb on: pitch0 %+.2f deg", static_cast<double>(g_pose_fb.pitch0() * 57.29578f));
+    SendLogAlways(LogLevel::kInfo, text);
+  }
+  const float scale = g_md.net().action_scale;
+  if (!(scale > 0.0f) || !isfinite(u)) return;
+  int left, right;
+  float sign_left, sign_right;
+  PoseFb::Joints(g_pose_fb.params().pair, &left, &right, &sign_left, &sign_right);
+  action[left] = sign_left * u / scale;
+  action[right] = sign_right * u / scale;
+}
+
+// A POSE's feet_fwd (MdRunRequest, 2026-12-10), through the ramp and the hold: both legs turned about the hip pitch
+// axes, each hip pitch and its ankle by the same angle, so the soles keep their angle to the trunk. ADDED to the
+// action (the feedback test assigns its pair's entries, so this goes after it). Policy joint order (md_onboard.h):
+// left hip yaw, roll, pitch (2), knee, ankle (4), then the right leg (7, 9); the legs mirror each other, so "feet
+// forward" turns each hip pitch towards zero and its ankle by the same angle the same way.
+void PoseFeetAction(float feet_fwd_deg, float action[kMdJoints]) {
+  const float scale = g_md.net().action_scale;
+  const float x = feet_fwd_deg * 0.017453293f;
+  if (!(scale > 0.0f) || !isfinite(x)) return;
+  const float* pose = g_md.net().default_pose;
+  const float left = (pose[2] >= 0.0f ? -x : x) / scale, right = (pose[7] >= 0.0f ? -x : x) / scale;
+  action[2] += left;
+  action[4] += left;
+  action[7] += right;
+  action[9] += right;
+}
+
+// A POSE's neck_back (MdRunRequest, 2026-12-10), through the ramp and the hold: the neck pitch (policy joint 10;
+// negative neck_pitch = head back in the v17 model) moved back by that angle, ADDED like PoseFeetAction's.
+void PoseNeckAction(float neck_back_deg, float action[kMdJoints]) {
+  const float scale = g_md.net().action_scale;
+  const float x = neck_back_deg * 0.017453293f;
+  if (!(scale > 0.0f) || !isfinite(x)) return;
+  action[10] -= x / scale;
+}
+
+// The neck_back / feet_fwd a POSE holds now: the request's at ARM, then slewed towards the request each cycle, so a
+// /pose_adjust during the hold (keyboard tuning on the rig, 2026-12-10) moves the joints at 10 deg/s, not in a step.
+float g_pose_neck_now = 0.0f, g_pose_feet_now = 0.0f;
+constexpr float kPoseAdjStepDeg = 0.2f;   // per 20 ms cycle: 10 deg/s
+
+float SlewTo(float now, float target, float step) {
+  return target > now + step ? now + step : target < now - step ? now - step : target;
+}
+
+// A POSE with the stepping rhythm, once the pose is reached: this cycle's joint offsets as an action, as
+// PoseFbAction's; the same pitch and pitch rate.
+void PoseGaitAction(const float gravity[3], const float rate[3], uint32_t now, float action[kMdJoints]) {
+  float g[3];
+  TrunkGravity(gravity, g);
+  static const BipedPolicySetupFrame kSetup = MdRobotSetup();
+  const float* R = kSetup.mount;
+  const float pitch = atan2f(g[0], -g[2]);
+  const float pitch_rate = R[3] * rate[0] + R[4] * rate[1] + R[5] * rate[2];
+  const float dt = g_pose_gait_stepped ? static_cast<float>(now - g_pose_gait_us) * 1e-6f : 0.02f;
+  g_pose_gait_us = now;
+  g_pose_gait_stepped = true;
+  float offs[PoseGait::kJoints];
+  g_pose_gait.Step(g_modes.phase_age_us(now) / 1000u, pitch, pitch_rate, dt, offs);
+  if (g_pose_gait.just_on()) {
+    char text[kLogTextMax + 1];
+    snprintf(text, sizeof(text), "pose gait on: pitch0 %+.2f deg", static_cast<double>(g_pose_gait.pitch0() * 57.29578f));
+    SendLogAlways(LogLevel::kInfo, text);
+  }
+  const float scale = g_md.net().action_scale;
+  if (!(scale > 0.0f)) return;
+  for (size_t j = 0; j < kMdJoints && j < static_cast<size_t>(PoseGait::kJoints); ++j) {
+    if (isfinite(offs[j])) action[j] = offs[j] / scale;
+  }
+}
+
+// The run's step after the sweep: the mode machine's output turned into ARM, ramp, hand-over, command, torque off.
+void ModesStep(const BipedSample& sample, const float gravity[3], const float rate[3]) {
+  const MdPhase before = g_modes.phase();
+  const MdModeInput in = BuildModeInput(sample, gravity, rate);
+  const MdModeOutput out = g_modes.Tick(in);
+  const uint32_t now = in.now_us;
+  if (g_modes.TakeChanged()) {
+    SendModeFrame();
+    if (before == MdPhase::kWait && g_modes.reason() == MdReason::kPreflight) {
+      // A failed start gate never enabled torque: say why, a new start can follow.
+      if (!g_md.have_setup()) SendLogAlways(LogLevel::kWarn, "run blocked: policy setup missing");
+      if (!g_bias.calibrated()) SendLogAlways(LogLevel::kWarn, "run blocked: IMU bias; hold still");
+      if (!sample.imu_ok) SendLogAlways(LogLevel::kWarn, "run blocked: IMU sample missing");
+      if (in.rate >= MdModes::kStableRate) SendLogAlways(LogLevel::kWarn, "run blocked: robot moving");
+      if (!g_safety.all_pos_valid()) SendLogAlways(LogLevel::kWarn, "run blocked: servo reading missing");
+      const uint16_t outside = g_safety.drive_out_of_range_mask(true);
+      for (size_t j = 0; j < kJ; ++j) {
+        if (!Has(outside, j) || !g_safety.pos_valid(j)) continue;
+        char text[kLogTextMax + 1];
+        snprintf(text, sizeof(text), "run blocked: servo %u pos %u out of range", kBipedServoIds[j], g_safety.pos(j));
+        SendLogAlways(LogLevel::kWarn, text);
+      }
+      if (g_safety.mode() != Mode::kDisarmed) SendLogAlways(LogLevel::kWarn, "run blocked: not disarmed / fault");
+      char text[kLogTextMax + 1];
+      snprintf(text, sizeof(text), "run blocked: kind %u tilt %d deg; fix, start again",
+               static_cast<unsigned>(g_modes.request().kind), static_cast<int>(acosf(fmaxf(-1.0f, fminf(1.0f, -in.g[2]))) * 57.3f));
+      SendLogAlways(LogLevel::kInfo, text);
+    }
+  }
+  if (out.disarm) {
+    EndRun();
     return;
   }
-  if (phase == Phase::kStopped) { StopAuto(); return; }
-  if (phase == Phase::kWait) return;
-  if (before == Phase::kWait) {
+  if (out.arm) {
+    BipedRunLimits run;
+    if (g_modes.request().kind != MdRunKind::kWalk && g_modes.request().kind != MdRunKind::kPose) {
+      run.tilt_check = false;     // B / C turn the trunk past 90 deg; md_modes.h's limits and guards instead
+      run.expanded_margin = true;
+    }
+    LoadRole(static_cast<uint8_t>(out.role));
     CommandFrame arm;
     arm.command = static_cast<uint8_t>(Command::kArm);
-    if (g_safety.OnCommand(arm, now, true) != AckCode::kOk || !ArmServos()) {
-      StopAuto();
+    if (g_safety.SetRunLimits(run) != AckCode::kOk || g_safety.OnCommand(arm, now, out.arm_expanded) != AckCode::kOk ||
+        !ArmServos()) {
+      SendLogAlways(LogLevel::kError, "run: ARM refused");
+      g_modes.Stop(MdReason::kArmFailed);
+      EndRun();
       return;
     }
     for (size_t j = 0; j < kJ; ++j) g_auto_start[j] = g_safety.pos(j);
-    g_auto.Armed(micros());
-    SendLogAlways(LogLevel::kInfo, "auto: ramp to default pose");
-    return;  // publish a fresh reference frame after the ARM readbacks
+    g_pose_neck_now = g_modes.request().neck_back_deg;   // the ramp heads straight for the requested pose
+    g_pose_feet_now = g_modes.request().feet_fwd_deg;
+    g_modes.Armed(micros());
+    g_md_reset = true;
+    if (out.handover) {  // a fallen start: the policy from the next cycle, blended in from the measured joints
+      memcpy(g_blend_from, g_safety.targets(), sizeof(g_blend_from));
+      g_blend_k = 0;
+      g_blend_startup = true;
+    }
+    return;  // publish a fresh reference frame after the ARM readbacks (an action now would be stale)
   }
-  if (phase == Phase::kRamp) {
+  if (!g_modes.running()) {
+    g_md_active = 0;
+    return;
+  }
+  const uint8_t role = static_cast<uint8_t>(out.role);
+  if (role != g_logged_role) {
+    g_run_log.NoteRole(role);
+    g_logged_role = role;
+  }
+  if (out.ramp_done) g_safety.FinishStartupRamp();
+  if (out.ramp) {  // the ramp to the role's default pose; POSE stays there (alpha 1)
+    LoadRole(role);
     BipedActionFrame action;
     action.seq = g_safety.last_action_seq() + 1;
     action.ref_state_seq = g_state_seq;
-    float zero[kMdJoints] = {};
+    float offset[kMdJoints] = {};   // none: the pose itself; a POSE's feedback test adds its pair's
+    if (g_modes.phase() == MdPhase::kPose && g_pose_fb.params().any()) PoseFbAction(gravity, rate, now, offset);
+    if (g_modes.phase() == MdPhase::kPose && g_pose_gait.params().any()) PoseGaitAction(gravity, rate, now, offset);
+    if (g_modes.request().kind == MdRunKind::kPose) {
+      g_pose_neck_now = SlewTo(g_pose_neck_now, g_modes.request().neck_back_deg, kPoseAdjStepDeg);
+      g_pose_feet_now = SlewTo(g_pose_feet_now, g_modes.request().feet_fwd_deg, kPoseAdjStepDeg);
+      if (g_pose_feet_now != 0.0f) PoseFeetAction(g_pose_feet_now, offset);
+      if (g_pose_neck_now != 0.0f) PoseNeckAction(g_pose_neck_now, offset);
+    }
     memcpy(action.target, g_safety.targets(), sizeof(action.target));
-    g_md.Targets(zero, action.target);
-    const float a = g_auto.ramp(now);
+    g_md.Targets(offset, action.target);
+    const float a = out.ramp_alpha;
     for (size_t j = 0; j < kJ; ++j)
       action.target[j] = static_cast<uint16_t>(lroundf(g_auto_start[j] + a *
           (static_cast<float>(action.target[j]) - g_auto_start[j])));
-    if (g_safety.OnAction(action, now) != AckCode::kOk) { StopAuto(); return; }
+    if (g_safety.OnAction(action, now) != AckCode::kOk) {
+      g_modes.Stop(MdReason::kFault);
+      return;
+    }
     g_action_rx_us = now;
+    g_md_active = 0;
     return;
   }
-  if (phase != before) {
-    if (phase == Phase::kStand) {
-      g_safety.FinishStartupRamp();
-      g_md_active = g_md_cmd_run = static_cast<uint8_t>(PolicyRun::kLive);
-      g_md_reset = true;
-      SendLogAlways(LogLevel::kInfo, "auto: zero velocity; settle >=3s");
-    } else if (phase == Phase::kWalk) {
-      // Hardware comparison: X1 can remain in a standing equilibrium after
-      // zero-command settling. Restart its last-action feedback at walking onset,
-      // and reset q_prev to this sample to avoid an artificial velocity spike.
-      g_md_reset = true;
-      SendLogAlways(LogLevel::kInfo, "auto: walk vx=0.15 for 5s; policy reset");
-    } else if (phase == Phase::kHold) {
-      SendLogAlways(LogLevel::kInfo, "auto: walk done; stand at vx=0");
+  if (out.reset) g_md_reset = true;
+  if (out.handover) {
+    if (role != g_loaded_role) {
+      LoadRole(role);
+      g_skip_infer = true;  // the copy took this cycle's inference time
     }
+    g_md.Handover();
+    memcpy(g_blend_from, g_safety.targets(), sizeof(g_blend_from));
+    g_blend_k = 0;
   }
-  g_md_cmd[0] = g_auto.vx();
-  g_md_cmd[1] = g_md_cmd[2] = 0.0f;
+  g_md_active = g_md_cmd_run = role != 0 ? static_cast<uint8_t>(PolicyRun::kLive) : 0;
+  g_md_cmd[0] = out.cmd[0];
+  g_md_cmd[1] = out.cmd[1];
+  g_md_cmd[2] = out.cmd[2];
   g_md_cmd_us = now;
   g_md_have_cmd = true;
 }
@@ -1141,10 +1648,27 @@ void RunPolicy(const BipedSample& sample, const float gravity[3], const float ra
     g_md_reset = false;
   }
   g_md.Observe(counts, rate, gravity, dt, g_md_cmd, g_md_frame.obs);
-  const uint32_t t0 = micros();
-  g_md.Act(g_md_frame.obs, g_md_frame.action);
-  g_md_frame.infer_us = AgeUs(micros(), t0);
   g_md_frame.dt_us = static_cast<uint16_t>(dt * 1e6f > 65535.0f ? 65535 : dt * 1e6f);
+#ifdef BIPED_AUTOSTART
+  // The cycle the weights were copied into RAM: observed (the joint speed keeps its reading), no inference, the
+  // targets held (an action all the same: the 100 ms action timeout stays fresh).
+  const bool skip = g_skip_infer;
+  g_skip_infer = false;
+  if (skip) {
+    memset(g_md_frame.action, 0, sizeof(g_md_frame.action));
+    g_md_frame.infer_us = 0;
+  }
+#else
+  const bool skip = false;
+#endif
+  if (!skip) {
+    const uint32_t t0 = micros();
+    g_md.Act(g_md_frame.obs, g_md_frame.action);
+    g_md_frame.infer_us = AgeUs(micros(), t0);
+#ifdef BIPED_AUTOSTART
+    if (g_md_frame.infer_us > g_infer_max_us) g_infer_max_us = g_md_frame.infer_us;
+#endif
+  }
   if (!live || (status & kPolicySensors) != 0 || g_state_seq == 0) return;
   BipedActionFrame action;
   action.seq = g_safety.last_action_seq() + 1;  // after the Mac's ramp; the Mac sends none while this runs
@@ -1152,7 +1676,27 @@ void RunPolicy(const BipedSample& sample, const float gravity[3], const float ra
   g_md_action_seq = action.seq;
   action.ref_state_seq = g_state_seq;  // the previous frame: sample age is measured from it, ~20 ms
   memcpy(action.target, g_safety.targets(), sizeof(action.target));
-  g_md.Targets(g_md_frame.action, action.target);
+  if (!skip) g_md.Targets(g_md_frame.action, action.target);
+#ifdef BIPED_AUTOSTART
+  // Hand-over: from the targets at the switch to the new policy's, linearly over kBlendCycles (the policies have
+  // their own default poses; no jump). Only the policy joints' slots: held slots are BipedSafety's.
+  if (g_blend_k >= 0 && !skip) {
+    const float a = static_cast<float>(g_blend_k + 1) / kBlendCycles;
+    const uint8_t* slot = g_md.setup().slot;
+    for (size_t j = 0; j < kMdJoints; ++j) {
+      const size_t k = slot[j];
+      action.target[k] = static_cast<uint16_t>(lroundf(g_blend_from[k] + a * (static_cast<float>(action.target[k]) -
+                                                                                  g_blend_from[k])));
+    }
+    if (++g_blend_k >= kBlendCycles) {
+      g_blend_k = -1;
+      if (g_blend_startup) {
+        g_safety.FinishStartupRamp();  // the measured start is behind: targets within the normal limits again
+        g_blend_startup = false;
+      }
+    }
+  }
+#endif
   const uint32_t t_apply = micros();
   if (g_safety.OnAction(action, t_apply) == AckCode::kOk) {
     g_action_rx_us = now;  // goal_wait_us: from the end of the sweep, inference included
@@ -1161,6 +1705,77 @@ void RunPolicy(const BipedSample& sample, const float gravity[3], const float ra
   }
 }
 
+#ifdef BIPED_AUTOSTART
+
+// Policies (md_policies.h): every role gets a PSRAM copy (else runs from flash). Then the WiFi driver takes its
+// internal RAM (NetStart / NetWaitDriver), and only after that PlacePolicies gives the active policy as many of its
+// layers in internal RAM as fit with kWifiReserve left over, the biggest gain first (2026-12-01 on the board: all in
+// internal RAM 7.5 ms, layers 1+2 8.0 ms, layer 1 8.8 ms, all in PSRAM 10.3 ms; all four left WiFi 42 KB and its
+// driver did not start).
+constexpr size_t kWifiReserve = 72 * 1024;
+
+void StartPolicy() {
+  for (uint8_t r = 1; r <= 3; ++r) {
+    const MdNet* net = MdOnboardNet(r);
+    if (net == nullptr) continue;
+    g_src_net[r] = net;
+    if (psramFound()) {
+      uint8_t* buf = static_cast<uint8_t*>(heap_caps_malloc(MdNetBytes(*net), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+      if (buf != nullptr) {
+        MdNetToRam(*net, buf, &g_psram_net[r]);
+        g_src_net[r] = &g_psram_net[r];
+      }
+    }
+  }
+  g_md.set_net(g_src_net[1]);
+  g_loaded_role = 1;
+  char text[kLogTextMax + 1];
+  for (uint8_t r = 1; r <= 3; ++r) {
+    if (g_src_net[r] == nullptr) continue;
+    snprintf(text, sizeof(text), "md %c %08lX %uKB%s", "?ABC"[r], static_cast<unsigned long>(g_src_net[r]->policy_id),
+             static_cast<unsigned>(MdNetBytes(*g_src_net[r]) / 1024), g_src_net[r] == &g_psram_net[r] ? " psram" : " flash");
+    SendLogAlways(LogLevel::kInfo, text);
+  }
+}
+
+void PlacePolicies(bool wifi_up) {
+  static const uint8_t kMasks[] = {0x0F, 0x06, 0x02, 0x00};  // all; layers 1+2; layer 1; none
+  const size_t free_int = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
+  const size_t block = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+  for (uint8_t m : kMasks) {
+    size_t need = 0;
+    for (uint8_t r = 1; r <= 3; ++r) {
+      if (g_src_net[r] != nullptr && MdNetBytesMasked(*g_src_net[r], m) > need) need = MdNetBytesMasked(*g_src_net[r], m);
+    }
+    if (m == 0 || need > block || free_int < need + kWifiReserve) continue;
+    g_ram_buf = static_cast<uint8_t*>(heap_caps_malloc(need, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+    if (g_ram_buf != nullptr) {
+      g_ram_mask = m;
+      break;
+    }
+  }
+  g_policy_mem = g_ram_mask == 0x0F ? 0 : g_ram_mask != 0 ? 1 : (g_src_net[1] == &g_psram_net[1] ? 1 : 2);
+  g_loaded_role = 0;
+  LoadRole(1);
+  g_md_in_ram = g_ram_mask != 0;
+  float obs[kMdObs] = {}, act[kMdJoints];
+  uint32_t t0 = micros();
+  MdForward(g_md.net(), obs, act);
+  const uint32_t us = micros() - t0;
+  char text[kLogTextMax + 1];
+  snprintf(text, sizeof(text), "md layers int 0x%X infer %lu us copy %u us", g_ram_mask, static_cast<unsigned long>(us),
+           g_copy_us);
+  SendLogAlways(LogLevel::kInfo, text);
+  snprintf(text, sizeof(text), "int free %uKB->%uKB wifi %s", static_cast<unsigned>(free_int / 1024),
+           static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024), wifi_up ? "up" : "DOWN");
+  SendLogAlways(LogLevel::kInfo, text);
+  if (!RestoreCompiledSetup()) {
+    SendLogAlways(LogLevel::kError, "auto: invalid compiled calibration");
+  } else {
+    SendLogAlways(LogLevel::kInfo, "auto: idle; press BOOT to start in 3s");
+  }
+}
+#else
 // Prefer internal RAM, then PSRAM, then flash. Boot logs report memory and inference timing.
 void StartPolicy() {
   const MdNet& flash = MdPolicyNet();
@@ -1192,20 +1807,8 @@ void StartPolicy() {
   snprintf(text, sizeof(text), "md infer flash %lu us ram %lu us", static_cast<unsigned long>(flash_us),
            static_cast<unsigned long>(ram_us));
   SendLogAlways(LogLevel::kInfo, text);
-  snprintf(text, sizeof(text), "psram %uKB free %uKB", static_cast<unsigned>(ESP.getPsramSize() / 1024),
-           static_cast<unsigned>(ESP.getFreePsram() / 1024));
-  SendLogAlways(LogLevel::kInfo, text);
-#ifdef BIPED_AUTOSTART
-  if (g_md.Setup(MdRobotSetup()) != AckCode::kOk ||
-      g_safety.OnLimits(MdRobotLimits()) != AckCode::kOk) {
-    StopAuto();
-    SendLogAlways(LogLevel::kError, "auto: invalid compiled calibration");
-  } else {
-    g_request = MdRobotGains();
-    SendLogAlways(LogLevel::kInfo, "auto: idle; press BOOT to start in 3s");
-  }
-#endif
 }
+#endif
 #endif
 
 void SampleAndReport() {
@@ -1246,12 +1849,20 @@ void SampleAndReport() {
       // cycle's position. Not for a servo in alarm (it answers the same again) or one
       // that did not answer last cycle either (unpowered: a second 1.5 ms timeout).
       ++g_read_missed[j];
+#ifdef BIPED_AUTOSTART
+      ++g_stats.read_missed;
+#endif
       if (!Has(g_read_failed, j)) {
         t = micros();
         state.read_us[j] = AgeUs(t, start);
         ok = g_bus.ReadStatus(kBipedServoIds[j], &counts, &volt, &temp, vel_out ? vel_out + j : nullptr);
       }
-      if (!ok) ++g_read_lost[j];
+      if (!ok) {
+        ++g_read_lost[j];
+#ifdef BIPED_AUTOSTART
+        ++g_stats.read_lost;
+#endif
+      }
     }
     g_read_failed = static_cast<uint16_t>(ok ? g_read_failed & ~bit : g_read_failed | bit);
     LogAlarm(j, alarms);
@@ -1304,7 +1915,10 @@ void SampleAndReport() {
   RetryTorqueOff();
 #ifdef BIPED_ONBOARD
 #ifdef BIPED_AUTOSTART
-  AutoStep(sample, gravity, rate);
+  NoteCycle(state.cycle_us, now - start);
+  // A WiFi DISARM that arrived during the sweep acts here, before anything is computed from it.
+  if (g_net_disarm.load()) DoNetDisarm();
+  ModesStep(sample, gravity, rate);
 #endif
   RunPolicy(sample, gravity, rate, start);
 #endif
@@ -1373,15 +1987,293 @@ void SampleAndReport() {
   g_tx_us = AgeUs(t_gain, t_tx);
   CheckGainWhileArmed();
   g_gain_us = AgeUs(micros(), t_gain);
+#ifdef BIPED_AUTOSTART
+  PublishStatus(gravity, sample.imu_ok, read_mask, volt_min);
+#endif
 }
 
+#ifdef BIPED_AUTOSTART
+// ---- WiFi bridge, control-task side ---------------------------------------------
+
+// The OTA image boots for the first time: marked valid once the control loop has run 5 s with the IMU and the servo
+// bus up (at least one servo answered at boot; with `ota --bench` that one is waived); else after 60 s, or at any
+// reboot before that, the bootloader goes back to the previous image.
+void OtaHealth(bool imu_ok) {
+  if (!g_ota_pending) return;
+  const bool healthy = g_imu_present && imu_ok && (g_present != 0 || g_ota_bench);
+  g_healthy_cycles = healthy ? g_healthy_cycles + 1 : 0;
+  if (g_healthy_cycles >= 250) {
+    const esp_err_t err = esp_ota_mark_app_valid_cancel_rollback();
+    g_ota_pending = false;
+    SendLogAlways(err == ESP_OK ? LogLevel::kInfo : LogLevel::kError,
+                  err == ESP_OK ? "ota: new image marked valid" : "ota: mark valid failed");
+    if (g_net_prefs.begin("ostrnet", false)) {
+      g_net_prefs.remove("otabench");
+      g_net_prefs.end();
+    }
+  } else if (millis() > 60000 && g_safety.mode() != Mode::kArmed) {
+    SendLogAlways(LogLevel::kError, "ota: not healthy in 60 s: rolling back");
+    delay(50);
+    esp_ota_mark_app_invalid_rollback_and_reboot();
+  }
+}
+
+void NoteCycle(uint32_t cycle_us, uint32_t sweep_us) {
+  NetStatus& st = g_stats;
+  if (cycle_us == 0) return;
+  if (st.cycles == 0 || cycle_us < st.cycle_min_us) st.cycle_min_us = cycle_us;
+  if (cycle_us > st.cycle_max_us) st.cycle_max_us = cycle_us;
+  ++st.cycles;
+  st.cycle_sum_us += cycle_us;
+  st.cycle_sq_sum += static_cast<uint64_t>(cycle_us) * cycle_us;
+  if (cycle_us > 21000) ++st.cycle_over_21ms;
+  if (cycle_us > 25000) ++st.cycle_over_25ms;
+  if (cycle_us > 40000) ++st.cycle_over_40ms;
+  if (sweep_us > st.sweep_max_us) st.sweep_max_us = sweep_us;
+}
+
+void ResetStats() {
+  g_stats = NetStatus();
+  g_stats.stats_since_ms = millis();
+  g_infer_max_us = 0;
+#ifdef OSTR_BOARD_V1
+  g_vbat_min_v = g_vbat_v;
+#endif
+}
+
+void PublishStatus(const float gravity[3], bool imu_ok, uint16_t pos_valid, uint8_t volt_min) {
+  NetStatus st = g_stats;
+  st.uptime_ms = millis();
+  st.state_seq = g_state_seq;
+  st.safety_mode = static_cast<uint8_t>(g_safety.mode());
+  st.fault = static_cast<uint8_t>(g_safety.fault());
+  st.fault_joint = g_safety.fault_joint();
+  st.torque_on = g_torque_on;
+  st.limits_set = g_safety.limits_set();
+  st.imu_ok = imu_ok;
+  st.imu_calibrated = g_bias.calibrated();
+  st.board_owns = g_board_owns;
+  st.usb_active = g_usb_seen && micros() - g_usb_rx_us < kUsbActiveUs;
+  st.pos_valid = pos_valid;
+  for (size_t j = 0; j < kJ; ++j) {
+    st.pos[j] = g_safety.pos(j);
+    st.target[j] = g_safety.targets()[j];
+  }
+  st.run_kind = static_cast<uint8_t>(g_modes.request().kind);
+  st.phase = static_cast<uint8_t>(g_modes.phase());
+  st.role = static_cast<uint8_t>(g_modes.role());
+  st.reason = static_cast<uint8_t>(g_modes.reason());
+  st.source = static_cast<uint8_t>(g_modes.request().source);
+  st.attempts = static_cast<uint8_t>(g_modes.attempts());
+  st.vx = g_modes.request().vx;
+  st.wz = g_modes.request().wz;
+  st.walk_ms = g_modes.request().walk_ms;
+  st.feet_fwd = g_modes.request().feet_fwd_deg;
+  st.neck_back = g_modes.request().neck_back_deg;
+  float g[3];
+  TrunkGravity(gravity, g);
+  st.tilt_deg = acosf(fmaxf(-1.0f, fminf(1.0f, -g[2]))) * 57.29578f;
+  st.roll_deg = atan2f(-g[1], -g[2]) * 57.29578f;
+  st.pitch_deg = atan2f(g[0], -g[2]) * 57.29578f;
+  st.volt_min_v = 0.1f * volt_min;
+#ifdef OSTR_BOARD_V1
+  st.vbat_v = g_vbat_v;
+  st.vbat_min_v = g_vbat_min_v;
+  st.usb_tx_dropped = g_usb_tx_dropped;
+#endif
+  st.gain_p_min = st.gain_p_max = st.gain_d_min = st.gain_d_max = 0;
+  if (g_torque_on) {
+    bool first = true;
+    for (size_t j = 0; j < kJ; ++j) {
+      if (!Has(g_torqued, j)) continue;
+      const em3::Gains& e = g_effective[j];
+      if (first || e.p < st.gain_p_min) st.gain_p_min = e.p;
+      if (first || e.p > st.gain_p_max) st.gain_p_max = e.p;
+      if (first || e.d < st.gain_d_min) st.gain_d_min = e.d;
+      if (first || e.d > st.gain_d_max) st.gain_d_max = e.d;
+      first = false;
+    }
+  }
+  for (size_t j = 0; j < kJ; ++j) {
+    if (Has(g_present, j) && g_temp[j] > st.temp_max_c) st.temp_max_c = g_temp[j];
+  }
+  st.policies = 0;
+  for (uint8_t r = 1; r <= 3; ++r) {
+    st.policy_id[r - 1] = g_src_net[r] != nullptr ? g_src_net[r]->policy_id : 0;
+    if (g_src_net[r] != nullptr) st.policies |= static_cast<uint8_t>(1u << r);
+  }
+  st.policy_mem = g_policy_mem;
+  st.infer_us = g_md_frame.infer_us;
+  st.infer_max_us = g_infer_max_us;
+  st.copy_us = g_copy_us;
+  st.log_ok = g_run_log.ok();
+  st.log_recording = g_run_log.recording();
+  st.log_saving = g_run_log.saving();
+  st.log_preparing = g_run_log.preparing() && !g_run_log.full();
+  st.log_full = g_run_log.full();
+  st.log_records = static_cast<uint32_t>(g_run_log.record_count());
+  st.log_last_seq = g_run_log.last_saved_seq();
+  st.log_free_kb = g_run_log.space_free_sectors() * 4;
+  st.ota_active = g_ota_active;
+  st.ota_pending_verify = g_ota_pending;
+  st.write_failures = g_write_failures;
+  st.alarms = g_bus.alarm_count();
+  portENTER_CRITICAL(&g_status_mux);
+  g_status = st;
+  portEXIT_CRITICAL(&g_status_mux);
+}
+
+// DISARM over WiFi: the run stops and the torque goes off now, whatever owns the robot (USB session included).
+void DoNetDisarm() {
+  g_net_disarm.store(false);
+  const bool was = g_modes.active() || g_torque_on;
+  if (g_modes.active()) g_modes.Stop(MdReason::kStopCmd);
+  EndRun();
+  if (g_modes.active()) {  // the machine's own record of it, now (Tick sees the pending stop)
+    MdModeInput in;
+    in.now_us = micros();
+    g_modes.Tick(in);
+  }
+  if (g_modes.TakeChanged()) SendModeFrame();
+  if (was) SendLogAlways(LogLevel::kWarn, "wifi: DISARM");
+}
+
+void HandleNetCmd(const NetCmd& c, NetReply* r) {
+  r->code = 0;
+  r->text[0] = '\0';
+  switch (c.type) {
+    case NetCmdType::kStart: {
+      MdRunRequest req = c.req;
+      req.source = MdSource::kWifi;
+      if (!StartRun(req, r->text, sizeof(r->text), c.nolog)) r->code = 409;
+      else snprintf(r->text, sizeof(r->text), "started; %u ms delay", static_cast<unsigned>(req.delay_ms));
+      return;
+    }
+    case NetCmdType::kStop:
+      if (!g_modes.Stop(MdReason::kStopCmd)) snprintf(r->text, sizeof(r->text), "nothing running");
+      return;
+    case NetCmdType::kWalk:
+      if (!g_modes.Command(c.vx, c.wz, c.walk_ms, micros())) {
+        r->code = 409;
+        snprintf(r->text, sizeof(r->text), "no A standing/walking (phase %s) or out of range", PhaseName(g_modes.phase()));
+      } else if (g_modes.TakeChanged()) {
+        SendModeFrame();
+      }
+      return;
+    case NetCmdType::kKeepalive:
+      g_modes.Keepalive(micros());
+      return;
+    case NetCmdType::kClearFault: {
+      if (g_modes.active()) {
+        r->code = 409;
+        snprintf(r->text, sizeof(r->text), "a run is active");
+        return;
+      }
+      CommandFrame cf;
+      cf.command = static_cast<uint8_t>(Command::kClearFault);
+      g_safety.OnCommand(cf, micros());
+      snprintf(r->text, sizeof(r->text), "mode %u", static_cast<unsigned>(g_safety.mode()));
+      return;
+    }
+    case NetCmdType::kImuCalibrate:
+      if (g_safety.mode() == Mode::kArmed || !g_imu_present) {
+        r->code = 409;
+        snprintf(r->text, sizeof(r->text), "armed or no IMU");
+      } else {
+        g_bias.Start();
+        SendLog(LogLevel::kInfo, "imu bias: hold still");
+      }
+      return;
+    case NetCmdType::kStatsReset:
+      ResetStats();
+      return;
+    case NetCmdType::kPoseAdjust:
+      if (!g_modes.AdjustPose(c.req.neck_back_deg, c.req.feet_fwd_deg)) {
+        r->code = 409;
+        snprintf(r->text, sizeof(r->text), "no POSE running (phase %s), or neck |deg| > 28 / feet > 10",
+                 PhaseName(g_modes.phase()));
+      } else {
+        snprintf(r->text, sizeof(r->text), "pose: neck %+.1f back, feet %+.1f fwd",
+                 static_cast<double>(c.req.neck_back_deg), static_cast<double>(c.req.feet_fwd_deg));
+        SendLogAlways(LogLevel::kInfo, r->text);
+      }
+      return;
+    case NetCmdType::kOtaBegin: {
+      const bool usb = g_usb_seen && micros() - g_usb_rx_us < kUsbActiveUs;
+      if (g_safety.mode() == Mode::kArmed || g_torque_on || g_torque_off_pending != 0 || g_modes.active() ||
+          g_run_log.recording() || g_run_log.saving() || g_run_log.exporting() || usb || g_ota_active) {
+        r->code = 409;
+        snprintf(r->text, sizeof(r->text), "not now: armed, run, log save, usb host or ota busy");
+      } else {
+        g_ota_active = true;
+        SendLogAlways(LogLevel::kWarn, "ota: receiving image; runs blocked");
+      }
+      return;
+    }
+    case NetCmdType::kOtaEnd:
+      g_ota_active = false;
+      return;
+  }
+  r->code = 400;
+}
+
+void PumpNet() {
+  if (g_cmd_q == nullptr) return;
+  char line[kLogTextMax + 1];
+  if (NetTakeLog(line, sizeof(line))) SendLogAlways(LogLevel::kInfo, line);
+  CmdEnvelope env;
+  while (xQueueReceive(g_cmd_q, &env, 0) == pdTRUE) {
+    NetReply r;
+    HandleNetCmd(env.cmd, &r);
+    g_reply = r;
+    g_reply_gen = env.gen;
+    xSemaphoreGive(g_reply_sem);
+  }
+}
+#endif
+
 }  // namespace
+
+#ifdef BIPED_AUTOSTART
+// Arduino's initArduino() would mark a new OTA image valid at boot (esp32-hal-misc.c); this firmware does it itself
+// once healthy (OtaHealth).
+extern "C" bool verifyRollbackLater() { return true; }
+
+namespace ostr {
+
+bool NetSubmit(const NetCmd& cmd, NetReply* reply, uint32_t timeout_ms) {
+  if (g_cmd_q == nullptr || xSemaphoreTake(g_submit_mutex, pdMS_TO_TICKS(timeout_ms)) != pdTRUE) return false;
+  CmdEnvelope env;
+  env.cmd = cmd;
+  env.gen = ++g_submit_gen;
+  xSemaphoreTake(g_reply_sem, 0);  // a stale give from a reply that came after its timeout
+  bool ok = xQueueSend(g_cmd_q, &env, pdMS_TO_TICKS(timeout_ms)) == pdTRUE &&
+            xSemaphoreTake(g_reply_sem, pdMS_TO_TICKS(timeout_ms)) == pdTRUE && g_reply_gen == env.gen;
+  if (ok) *reply = g_reply;
+  xSemaphoreGive(g_submit_mutex);
+  return ok;
+}
+
+void NetRequestDisarm() { g_net_disarm.store(true); }
+
+void NetGetStatus(NetStatus* out) {
+  portENTER_CRITICAL(&g_status_mux);
+  *out = g_status;
+  portEXIT_CRITICAL(&g_status_mux);
+}
+
+MdRunLog& NetRunLog() { return g_run_log; }
+const char* NetBuildId() { return g_build_id; }
+uint32_t NetBootId() { return g_boot_id; }
+
+}  // namespace ostr
+#endif
 
 void setup() {
 #ifdef BIPED_AUTOSTART
   pinMode(kPolicyBootPin, INPUT_PULLUP);
-  g_auto.Begin(micros());
   g_boot_button.Begin(micros(), digitalRead(kPolicyBootPin) == LOW);
+  g_boot_id = esp_random();
 #endif
   // Room for a burst of host frames while the loop is busy on the servo bus,
   // and for a state frame plus a log without Serial.write() blocking.
@@ -1392,9 +2284,26 @@ void setup() {
   // Binary frames only on this port (src/main.cpp explains the two hooks).
   Serial.setDebugOutput(false);
   esp_log_level_set("*", ESP_LOG_NONE);
+#ifdef OSTR_BOARD_V1
+  // Never wait on a USB host (see g_usb_tx_dropped); explicitly set, so the core keeps 0 after a host connects.
+  Serial.setTxTimeoutMs(0);
+  pinMode(kStatusLedPin, OUTPUT);
+  digitalWrite(kStatusLedPin, LOW);
+  analogSetPinAttenuation(kVbatSensePin, ADC_11db);  // 0..~3.1 V in; 8.4 V reads 2.08 V
+  g_vbat_v = static_cast<float>(analogReadMilliVolts(kVbatSensePin)) * 1e-3f * kVbatDivider;  // also sets up the ADC calibration
+  g_vbat_min_v = g_vbat_v;
+#endif
 
   Serial2.begin(em3::kBaud, SERIAL_8N1, kServoRxPin, kServoTxPin);
   Serial2.setTimeout(0);
+#ifdef OSTR_BUS_RTS_DIR
+  // Way B of the board's bus interface (R19 fitted instead of R18): GPIO16 = RTS = nDIR, low while sending. In
+  // RS485 half-duplex mode the driver raises RTS for a send, hence the inversion. NOT tried on hardware: check
+  // with em3_scan's bus diagnosis (`d`) before a run.
+  Serial2.setPins(kServoRxPin, kServoTxPin, -1, kServoDirPin);
+  Serial2.setMode(UART_MODE_RS485_HALF_DUPLEX);
+  uart_set_line_inverse(UART_NUM_2, UART_SIGNAL_RTS_INV);
+#endif
   g_bus.Begin(&Serial2, kBipedServoReplyTimeoutUs);
 
   // Boot disarmed with the torque off, whatever the servos were doing: they are
@@ -1403,6 +2312,13 @@ void setup() {
   g_bus.BroadcastTorque(false);
 
   SendLog(LogLevel::kInfo, "ostrbot biped esp32 ready (v13, EM-2030)");
+#ifdef OSTR_BOARD_V1
+  {
+    char text[kLogTextMax + 1];
+    snprintf(text, sizeof(text), OSTR_BOARD_TAG " battery %.2f V", g_vbat_v);
+    SendLog(LogLevel::kInfo, text);
+  }
+#endif
   g_prefs_ok = g_prefs.begin("em3base", false);
   if (!g_prefs_ok) SendLog(LogLevel::kWarn, "nvs: gains baseline not kept");
   CheckBus();
@@ -1418,7 +2334,45 @@ void setup() {
   StartPolicy();
 #endif
 #ifdef BIPED_AUTOSTART
-  if (!g_run_log.Begin()) SendLogAlways(LogLevel::kWarn, "run log unavailable: flash or PSRAM");
+  {
+    uint8_t* capture = static_cast<uint8_t*>(heap_caps_malloc(MdRunLog::kCapacity, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+    if (!g_log_flash.Begin() || !g_run_log.Begin(&g_log_flash, capture, g_boot_id)) {
+      SendLogAlways(LogLevel::kWarn, "run log unavailable: mdlog partition or PSRAM");
+    } else {
+      char text[kLogTextMax + 1];
+      snprintf(text, sizeof(text), "run log: %u runs kept, newest #%lu%s", static_cast<unsigned>(g_run_log.record_count()),
+               static_cast<unsigned long>(g_run_log.record_count() ? g_run_log.last_saved_seq() : 0),
+               g_run_log.full() ? ", FULL" : "");
+      SendLogAlways(LogLevel::kInfo, text);
+    }
+    // Build id: the commit (+ = uncommitted changes), the build time, the running image's SHA-256 prefix.
+    uint8_t sha[32] = {};
+    const esp_partition_t* running = esp_ota_get_running_partition();
+    esp_partition_get_sha256(running, sha);
+#ifndef OSTR_GIT
+#define OSTR_GIT "unknown"
+#endif
+    snprintf(g_build_id, sizeof(g_build_id), "%s %s %s img %02x%02x%02x%02x%02x%02x%02x%02x %s", OSTR_GIT, __DATE__,
+             __TIME__, sha[0], sha[1], sha[2], sha[3], sha[4], sha[5], sha[6], sha[7], running ? running->label : "?");
+    SendLogAlways(LogLevel::kInfo, g_build_id);
+    esp_ota_img_states_t state;
+    if (running != nullptr && esp_ota_get_state_partition(running, &state) == ESP_OK &&
+        state == ESP_OTA_IMG_PENDING_VERIFY) {
+      g_ota_pending = true;
+      if (g_net_prefs.begin("ostrnet", true)) {
+        g_ota_bench = g_net_prefs.getBool("otabench", false);
+        g_net_prefs.end();
+      }
+      SendLogAlways(LogLevel::kWarn, g_ota_bench ? "ota: new image on trial (bench: servos waived)"
+                                                 : "ota: new image on trial; valid after 5 s healthy");
+    }
+    g_stats.stats_since_ms = millis();
+    g_cmd_q = xQueueCreate(1, sizeof(CmdEnvelope));
+    g_reply_sem = xSemaphoreCreateBinary();
+    g_submit_mutex = xSemaphoreCreateMutex();
+    NetStart();  // the WiFi driver first, then what internal RAM is left goes to the policy
+    PlacePolicies(NetWaitDriver(3000));
+  }
 #endif
 
   esp_task_wdt_init(kWatchdogTimeoutMs / 1000 + 1, true);
@@ -1429,8 +2383,15 @@ void setup() {
 void loop() {
   const uint32_t now = micros();
 #ifdef BIPED_AUTOSTART
+  if (g_loop_prev_us != 0 && now - g_loop_prev_us > g_stats.loop_gap_max_us) g_stats.loop_gap_max_us = now - g_loop_prev_us;
+  g_loop_prev_us = now;
+  if (g_net_disarm.load()) DoNetDisarm();
   if (g_run_log.exporting()) {
+#ifdef OSTR_BOARD_V1
+    uint8_t chunk[512];  // native USB drains ~1 MB/s while the host reads
+#else
     uint8_t chunk[128];
+#endif
     const int available = Serial.availableForWrite();
     if (available > 0) {
       const size_t capacity = static_cast<size_t>(available) < sizeof(chunk)
@@ -1439,25 +2400,35 @@ void loop() {
       if (count != 0) Serial.write(chunk, count);
     }
     esp_task_wdt_reset();
+#ifdef OSTR_BOARD_V1
+    delay(1);  // let the USB interrupt move the queue to the host
+#else
     // Leave time for the CH340 to drain each burst before sending more.
     delay(8);
+#endif
+    g_loop_prev_us = 0;
     return;
   }
 #endif
   PumpSerial(false);
 #ifdef BIPED_AUTOSTART
   if (g_run_log.exporting()) return;
+  PumpNet();
   const bool pressed = digitalRead(kPolicyBootPin) == LOW;
   if (g_boot_button.Poll(micros(), pressed)) {
-    if (g_run_log.busy() || g_run_log.preparing()) {
-      SendLogAlways(LogLevel::kInfo, "run log busy; try BOOT again shortly");
-    } else if (g_auto.Press(micros())) {
-      if (!g_run_log.Start()) SendLogAlways(LogLevel::kWarn, "run log not recording");
-      SendLogAlways(LogLevel::kInfo, "auto: BOOT pressed; starting in 3s");
-    } else {
+    MdRunRequest boot;  // WALK at 0.3 m/s (0.15 until 2026-12-01) for 5 s after 3 s
+    boot.source = MdSource::kBoot;
+    char why[64] = "";
+    if (g_modes.phase() != MdPhase::kIdle) {
       char text[kLogTextMax + 1];
-      snprintf(text, sizeof(text), "auto: BOOT ignored, phase %u", static_cast<unsigned>(g_auto.phase()));
+      snprintf(text, sizeof(text), "auto: BOOT ignored, phase %s", PhaseName(g_modes.phase()));
       SendLogAlways(LogLevel::kInfo, text);
+    } else if (!StartRun(boot, why, sizeof(why), true)) {
+      char text[kLogTextMax + 1];
+      snprintf(text, sizeof(text), "auto: BOOT refused: %s", why);
+      SendLogAlways(LogLevel::kInfo, text);
+    } else {
+      SendLogAlways(LogLevel::kInfo, "auto: BOOT pressed; starting in 3s");
     }
   }
 #endif
@@ -1471,27 +2442,52 @@ void loop() {
     }
     SampleAndReport();
 #ifdef BIPED_AUTOSTART
-    const auto phase = g_auto.phase();
-    if (g_run_log.recording() && (phase == MdAutoWalk::Phase::kHold ||
-        (!g_torque_on && (phase == MdAutoWalk::Phase::kIdle || phase == MdAutoWalk::Phase::kStopped)))) {
-      g_run_log.Finish();
+    OtaHealth(g_filter_ready && micros() - g_imu_last_us <= kImuFreshUs);
+    // The run's log ends with the run, or 5 s into a WALK run's final stand (the stand can last for ever) or into
+    // a plain POSE run's hold (minutes; /status has the joints for those). A POSE with the feedback test or the
+    // stepping rhythm is recorded whole (MdModes::LogCutsHold); past the log's capacity the record is marked truncated.
+    if (g_run_log.recording()) {
+      const MdPhase phase = g_modes.phase();
+      const bool walk_hold = MdModes::LogCutsHold(g_modes.request(), phase);
+      if (walk_hold && g_hold_log_us == 0) g_hold_log_us = micros() | 1u;
+      if ((!g_modes.active() && !g_torque_on) || (walk_hold && micros() - g_hold_log_us >= kHoldLogUs)) {
+        g_run_log.Finish();
+      }
     }
-    if (g_run_log.preparing() && g_safety.mode() != Mode::kArmed && !g_torque_on &&
-        g_torque_off_pending == 0) {
+    const bool idle = g_safety.mode() != Mode::kArmed && !g_torque_on && g_torque_off_pending == 0 &&
+                      !g_modes.active() && !g_ota_active;
+    if (idle && g_run_log.preparing()) {
+      const bool was_full = g_run_log.full();
       g_run_log.PrepareStep();
-      if (!g_run_log.preparing()) SendLogAlways(LogLevel::kInfo, "run log preparation finished");
+      if (g_run_log.ready() && !g_run_log.recording()) {
+        static bool said = false;
+        if (!said || was_full) SendLogAlways(LogLevel::kInfo, "run log ready for the next run");
+        said = true;
+      }
     }
 #endif
   }
 
 #ifdef BIPED_AUTOSTART
-  // The flash slot is pre-erased. Budget one page program in the time left
-  // before the next sample, with sensor/serial polling between pages.
+  // The flash space is pre-erased. Budget one page program in the time left before the next sample, with
+  // sensor/serial polling between pages; a pending state-word write (listed / downloaded / deleted) likewise, and
+  // only while disarmed.
   if (g_run_log.saving() && static_cast<int32_t>(g_next_sample_us - micros()) >= 2000) {
     const auto result = g_run_log.SaveStep();
-    if (result == MdRunLog::Save::kSaved) SendLogAlways(LogLevel::kInfo, "run log saved");
+    if (result == MdRunLog::Save::kSaved) {
+      char text[kLogTextMax + 1];
+      snprintf(text, sizeof(text), "run log saved #%lu", static_cast<unsigned long>(g_run_log.last_saved_seq()));
+      SendLogAlways(LogLevel::kInfo, text);
+    }
     if (result == MdRunLog::Save::kFailed) SendLogAlways(LogLevel::kError, "run log flash write failed");
+  } else if (!g_run_log.saving() && !g_run_log.recording() && g_safety.mode() != Mode::kArmed && !g_torque_on &&
+             g_run_log.flags_pending() && static_cast<int32_t>(g_next_sample_us - micros()) >= 2000) {
+    g_run_log.FlagStep();
   }
+#endif
+
+#ifdef OSTR_BOARD_V1
+  BoardIdle();
 #endif
 
   // An IMU that failed at boot (loose wire) is retried while nothing drives.

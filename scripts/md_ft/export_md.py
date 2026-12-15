@@ -39,12 +39,16 @@ def main() -> int:
     if err > 1e-4:
         raise SystemExit(f"hand MLP differs from the checkpoint by {err}")
     out = pt.with_name(f"policy_{it}.npz")
-    args = json.loads((pt.parent / "meta.json").read_text())["args"]
+    run_meta = json.loads((pt.parent / "meta.json").read_text())
+    args = run_meta["args"]
     # The servo settings the plant stands for, and the CPU env that matches them: run_md.py and eval_md.py read both from here.
     pl = v14_robot.plant(args.get("plant", "measured"))
-    meta = {"joints": warm_start.JOINTS, "default_pose": [v14_robot.DEFAULT_POSE[j] for j in warm_start.JOINTS], "action_scale": 1.0,
+    # The run's own default pose (train_md --default-pose, 2026-11-30); runs before that used v14_robot.DEFAULT_POSE.
+    pose = run_meta.get("default_pose") or v14_robot.DEFAULT_POSE
+    meta = {"joints": warm_start.JOINTS, "default_pose": [float(pose[j]) for j in warm_start.JOINTS], "action_scale": 1.0,
             "control_dt": 0.02, "std": float(sd["distribution.std_param"].mean()), "train_args": args,
-            "servo": dict(pl.gains), "config": pl.run_cfg}
+            "servo": dict(pl.gains), "config": pl.run_cfg, "model_dir": str(pl.model_dir.relative_to(v14_robot.REPO)),
+            "task": args.get("task", "walk")}
     np.savez(out, meta=json.dumps(meta), **a)
     print(f"{out}  (hand MLP vs checkpoint {err:.2g}, action std {meta['std']:.3f})")
     return 0

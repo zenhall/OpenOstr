@@ -2,8 +2,9 @@
 # Native parity test of the on-board policy (env biped_onboard): firmware/src/md_onboard.cpp, compiled for the host,
 # against the Python reference (ostrbot/md_onboard.py, ostrbot/md_policy.py MdController).
 #
-#   scripts/test_md_onboard_native.sh                                   # a random policy of the real shape
-#   scripts/test_md_onboard_native.sh runs/md_v14/<tag>/policy_N.npz    # a trained one, robot-log observations
+#   scripts/test_md_onboard_native.sh                                   # random A, B, C of the real shape
+#   scripts/test_md_onboard_native.sh runs/md_v14/<tag>/policy_N.npz    # a trained A, robot-log observations
+#   scripts/test_md_onboard_native.sh A.npz B.npz C.npz                 # the three the board ships, with hand-overs
 #
 # Needs the project's Python (source scripts/dev_env.sh) and a C++17 compiler; no board.
 set -euo pipefail
@@ -13,7 +14,9 @@ OUT_DIR="$(mktemp -d "${TMPDIR:-/tmp}/ostrbot-md-onboard.XXXXXX")"
 trap 'rm -rf "${OUT_DIR}"' EXIT
 PYTHON="${PYTHON:-python}"
 
-if [ $# -ge 1 ]; then
+if [ $# -ge 3 ]; then
+    "${PYTHON}" "${REPO_ROOT}/scripts/md_onboard_vectors.py" --policy "$1" --b "$2" --c "$3" --out-dir "${OUT_DIR}"
+elif [ $# -ge 1 ]; then
     "${PYTHON}" "${REPO_ROOT}/scripts/md_onboard_vectors.py" --policy "$1" --out-dir "${OUT_DIR}"
 else
     "${PYTHON}" "${REPO_ROOT}/scripts/md_onboard_vectors.py" --out-dir "${OUT_DIR}"

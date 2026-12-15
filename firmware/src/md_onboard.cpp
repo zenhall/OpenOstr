@@ -76,19 +76,24 @@ void MdForward(const MdNet& net, const float obs[kMdObs], float action[kMdJoints
   }
 }
 
-size_t MdNetBytes(const MdNet& net) {
+size_t MdNetBytesMasked(const MdNet& net, uint8_t mask) {
   size_t n = 0;
-  for (const MdLayer& l : net.layers) {
+  for (size_t i = 0; i < kMdLayers; ++i) {
+    if (!((mask >> i) & 1u)) continue;
+    const MdLayer& l = net.layers[i];
     n += Align4(WeightBytes(l)) + 4u * l.out;
     if (l.scale != nullptr) n += 4u * l.out;
   }
   return n;
 }
 
-void MdNetToRam(const MdNet& src, uint8_t* buf, MdNet* dst) {
+size_t MdNetBytes(const MdNet& net) { return MdNetBytesMasked(net, 0x0F); }
+
+void MdNetPlace(const MdNet& src, uint8_t* buf, uint8_t mask, MdNet* dst) {
   *dst = src;
   uint8_t* p = buf;
   for (size_t i = 0; i < kMdLayers; ++i) {
+    if (!((mask >> i) & 1u)) continue;
     const MdLayer& l = src.layers[i];
     MdLayer& d = dst->layers[i];
     const size_t wb = WeightBytes(l);
@@ -105,6 +110,8 @@ void MdNetToRam(const MdNet& src, uint8_t* buf, MdNet* dst) {
     }
   }
 }
+
+void MdNetToRam(const MdNet& src, uint8_t* buf, MdNet* dst) { MdNetPlace(src, buf, 0x0F, dst); }
 
 AckCode MdOnboard::Setup(const BipedPolicySetupFrame& s) {
   if (s.policy_id != net_->policy_id) return AckCode::kBadPolicy;

@@ -50,6 +50,9 @@ constexpr size_t kMdObs = 42;
 constexpr size_t kBipedPolicySetupPayloadSize = 8 + 4 * kMdJoints + 2 * kMdJoints + 4 + 36;  // 114
 constexpr size_t kBipedPolicyCmdPayloadSize = 17;
 constexpr size_t kBipedPolicyPayloadSize = 14 + 4 * kMdObs + 4 * kMdJoints;  // 226
+constexpr size_t kBipedModePayloadSize = 27;
+constexpr size_t kNetConfigValueMax = 64;
+constexpr size_t kNetConfigPayloadSize = 6 + kNetConfigValueMax;  // 70
 
 constexpr size_t kStateFrameSize = kStatePayloadSize + kFrameOverhead;    // 36
 constexpr size_t kActionFrameSize = kActionPayloadSize + kFrameOverhead;  // 18
@@ -63,6 +66,8 @@ constexpr size_t kBipedServoVelFrameSize = kBipedServoVelPayloadSize + kFrameOve
 constexpr size_t kBipedPolicySetupFrameSize = kBipedPolicySetupPayloadSize + kFrameOverhead;
 constexpr size_t kBipedPolicyCmdFrameSize = kBipedPolicyCmdPayloadSize + kFrameOverhead;
 constexpr size_t kBipedPolicyFrameSize = kBipedPolicyPayloadSize + kFrameOverhead;
+constexpr size_t kBipedModeFrameSize = kBipedModePayloadSize + kFrameOverhead;
+constexpr size_t kNetConfigFrameSize = kNetConfigPayloadSize + kFrameOverhead;
 // Largest frame either direction (the on-board policy's report); sizes the TX
 // buffer and, times four, the decoder's.
 constexpr size_t kMaxFrameSize = kBipedPolicyFrameSize;
@@ -94,6 +99,8 @@ enum class MsgType : uint8_t {
   kBipedPolicySetup = 0x0C,  // Mac -> ESP32, biped_onboard: calibration for the on-board policy
   kBipedPolicyCmd = 0x0D,    // Mac -> ESP32, biped_onboard: run/stop/shadow + velocity command
   kBipedPolicy = 0x0E,       // ESP32 -> Mac, biped_onboard: one cycle's observation and action
+  kBipedMode = 0x0F,         // ESP32 -> Mac, biped_onboard: run / phase / active policy changed (run log too)
+  kNetConfig = 0x10,         // Mac -> ESP32, biped_onboard: one WiFi/auth setting into NVS, disarmed only
 };
 
 enum class Mode : uint8_t {
@@ -345,6 +352,32 @@ struct BipedPolicyCmdFrame {
   float wz = 0.0f;
 };
 
+// ostrbot/protocol.py BipedModeFrame (RunKind / PolicyRole / RunSource; phase and reason: md_modes.h).
+struct BipedModeFrame {
+  uint32_t seq = 0;
+  uint32_t t_us = 0;
+  uint8_t run = 0;
+  uint8_t phase = 0;
+  uint8_t role = 0;
+  uint8_t reason = 0;
+  uint32_t policy_id = 0;
+  float vx = 0.0f;
+  float wz = 0.0f;
+  uint16_t duration_ms = 0;
+  uint8_t source = 0;
+};
+
+// ostrbot/protocol.py NetConfigFrame / NetKey.
+enum class NetKey : uint8_t {
+  kErase = 0, kSsid = 1, kPassword = 2, kToken = 3, kHostname = 4, kApPassword = 5, kWifiMode = 6, kApply = 7,
+};
+struct NetConfigFrame {
+  uint32_t seq = 0;
+  uint8_t key = 0;
+  uint8_t len = 0;
+  uint8_t value[kNetConfigValueMax] = {};
+};
+
 struct BipedPolicyFrame {
   uint32_t seq = 0;  // the BIPED_STATE whose sample it used
   uint32_t policy_id = 0;
@@ -366,6 +399,7 @@ struct Incoming {
   BipedGainsFrame gains;
   BipedPolicySetupFrame policy_setup;
   BipedPolicyCmdFrame policy_cmd;
+  NetConfigFrame net_config;
 };
 
 uint16_t Crc16Ccitt(const uint8_t* data, size_t len);
@@ -393,6 +427,8 @@ size_t EncodeBipedServoVel(const BipedServoVelFrame& frame, uint8_t* out, size_t
 size_t EncodeBipedPolicySetup(const BipedPolicySetupFrame& frame, uint8_t* out, size_t cap);
 size_t EncodeBipedPolicyCmd(const BipedPolicyCmdFrame& frame, uint8_t* out, size_t cap);
 size_t EncodeBipedPolicy(const BipedPolicyFrame& frame, uint8_t* out, size_t cap);
+size_t EncodeBipedMode(const BipedModeFrame& frame, uint8_t* out, size_t cap);
+size_t EncodeNetConfig(const NetConfigFrame& frame, uint8_t* out, size_t cap);
 
 struct DecoderStats {
   uint32_t frames = 0;

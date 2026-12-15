@@ -21,8 +21,27 @@
 
 namespace ostr {
 
-// BOOT button on the ESP32-S3 DevKitC: active-low; download strap at reset.
+// BOOT button on the ESP32-S3 DevKitC: active-low; download strap at reset. The same GPIO0 key on the
+// OstrBot controller board v1.
 constexpr int kPolicyBootPin = 0;
+
+#ifdef OSTR_BOARD_V1
+// ---- OstrBot controller board v1 (docs/hardware/ostr-board, envs *_ostr) ----
+// Same ESP32-S3 N16R8 (WROOM-1 module), same servo bus pins (17/18) and IMU pins (39-42) as the
+// DevKitC; what differs is below. docs/hardware/ostr-board/firmware-port.md has the full list.
+//  - USB: the S3's own USB-Serial-JTAG on GPIO19/20 (Serial = HWCDC, /dev/cu.usbmodem*), no CH340.
+//  - Servo bus: the board's 74LVC2G241 interface, no URT-2. As fabricated (R18 fitted, "way A" in the README
+//    §2) the direction comes from TX itself and the MCU side has no echo, so the bus code is unchanged
+//    (em3_scan_ostr: thousands of reads, 0 failures, 2026-12-09). Way B (R19 instead of R18: direction from
+//    GPIO16 as the UART's RTS in RS485 half-duplex mode) is OSTR_BUS_RTS_DIR, NOT tried on hardware.
+//  - Battery: 100k over 33k divider into GPIO1 (ADC1_CH0, usable with WiFi on); 8.4 V reads 2.08 V.
+//  - Status LED on GPIO2 (lit = high; the README marks it optional, not yet checked on the board).
+constexpr const char* kBoardName = "ostr_v1";
+constexpr int kVbatSensePin = 1;
+constexpr float kVbatDivider = 133.0f / 33.0f;
+constexpr int kStatusLedPin = 2;
+constexpr int kServoDirPin = 16;  // way B only
+#endif
 
 // ---- USB link to the Mac ------------------------------------------------
 // docs/04 §5.1 set 921600 as the starting point, but this board's USB bridge

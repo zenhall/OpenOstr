@@ -62,6 +62,11 @@ size_t MdNetBytes(const MdNet& net);
 // copies. Run from internal RAM, the forward pass does not wait on the flash cache.
 void MdNetToRam(const MdNet& src, uint8_t* buf, MdNet* dst);
 
+// The same for the layers in `mask` (bit i: layer i) only; the others keep pointing where `src`'s do. Bytes:
+// MdNetBytesMasked. 2026-12-01: WiFi needs internal RAM, so the board keeps only the layers that gain most there.
+size_t MdNetBytesMasked(const MdNet& net, uint8_t mask);
+void MdNetPlace(const MdNet& src, uint8_t* buf, uint8_t mask, MdNet* dst);
+
 class MdOnboard {
  public:
   explicit MdOnboard(const MdNet* net) : net_(net) {}
@@ -78,6 +83,11 @@ class MdOnboard {
 
   // A run starts: last action 0, joint speed from here (MdController.reset).
   void Reset(const uint16_t counts[kBipedSlots]);
+  // Another policy takes over (md_modes.h, runs/diag_1130_v16/chain.py): set_net() to it, then this: its own last
+  // action starts at 0, the joint speed keeps its previous reading (the chain's comes from the simulator, continuous).
+  void Handover() {
+    for (size_t j = 0; j < kMdJoints; ++j) last_action_[j] = 0.0f;
+  }
 
   // Joint angles (rad, policy order) from slot counts: sign * wrapped(counts - zero) / counts_per_rad.
   void JointAngles(const uint16_t counts[kBipedSlots], float q[kMdJoints]) const;

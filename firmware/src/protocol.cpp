@@ -268,6 +268,33 @@ size_t EncodeBipedPolicy(const BipedPolicyFrame& frame, uint8_t* out, size_t cap
   return Finish(MsgType::kBipedPolicy, out, kBipedPolicyPayloadSize);
 }
 
+size_t EncodeBipedMode(const BipedModeFrame& frame, uint8_t* out, size_t cap) {
+  if (cap < kBipedModeFrameSize) return 0;
+  uint8_t* p = out + kHeaderSize;
+  PutU32(p, frame.seq);
+  PutU32(p, frame.t_us);
+  PutU8(p, frame.run);
+  PutU8(p, frame.phase);
+  PutU8(p, frame.role);
+  PutU8(p, frame.reason);
+  PutU32(p, frame.policy_id);
+  PutF32(p, frame.vx);
+  PutF32(p, frame.wz);
+  PutU16(p, frame.duration_ms);
+  PutU8(p, frame.source);
+  return Finish(MsgType::kBipedMode, out, kBipedModePayloadSize);
+}
+
+size_t EncodeNetConfig(const NetConfigFrame& frame, uint8_t* out, size_t cap) {
+  if (cap < kNetConfigFrameSize || frame.len > kNetConfigValueMax) return 0;
+  uint8_t* p = out + kHeaderSize;
+  PutU32(p, frame.seq);
+  PutU8(p, frame.key);
+  PutU8(p, frame.len);
+  for (size_t i = 0; i < kNetConfigValueMax; ++i) PutU8(p, i < frame.len ? frame.value[i] : 0);
+  return Finish(MsgType::kNetConfig, out, kNetConfigPayloadSize);
+}
+
 void FrameDecoder::Reset() { len_ = 0; }
 
 void FrameDecoder::DropFront(size_t n) {
@@ -449,6 +476,20 @@ bool FrameDecoder::Next(Incoming* out) {
         out->policy_cmd.vy = GetF32(payload + 9);
         out->policy_cmd.wz = GetF32(payload + 13);
         break;
+      case MsgType::kNetConfig: {
+        if (payload_len != kNetConfigPayloadSize || payload[5] > kNetConfigValueMax) {
+          stats_.payload_errors += 1;
+          ok = false;
+          break;
+        }
+        out->type = MsgType::kNetConfig;
+        NetConfigFrame& f = out->net_config;
+        f.seq = GetU32(payload);
+        f.key = payload[4];
+        f.len = payload[5];
+        memcpy(f.value, payload + 6, kNetConfigValueMax);
+        break;
+      }
       default:
         // State/ack/log (and the biped state and servo gains) are ESP32 -> Mac; anything
         // else is unknown. Both are dropped whole, exactly like the Python decoder's

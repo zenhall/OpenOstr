@@ -12,6 +12,7 @@ MuJoCo and writes `model_dir` from the compiled frames:
   suffixes; a servo housing after the joint it drives;
 - masses come from each mesh's volume at `printed_density` (Fusion had given every
   part its default steel), `servo_mass` for housings, or `part_mass` once weighed;
+  `group_mass` for a sub-assembly weighed as one piece (shared out by volume);
   inertia scales with the mass, each part being one uniform solid;
 - electronics missing from the CAD can be one placeholder box on the trunk (`electronics`;
   null since export v7 put the circuit board in the CAD);
@@ -141,6 +142,35 @@ def exclude_parts(root: ET.Element, names: list[str]) -> None:
             raise SystemExit(f"exclude: {name} carries a joint or other parts; only a welded part can go")
         parent[el].remove(el)
         asset.remove(next(e for e in asset.findall("mesh") if e.get("name") == name))
+
+
+def borrow_parts(root: ET.Element, items: list[dict]) -> None:
+    """cad.borrow: copy welded parts (a body with its mesh, no joint, no children) from another export into this one, under the
+    body `into`. For a part hidden in this export whose place hasn't changed (robot v15, 2026-11-30: the battery was hidden in
+    the export; v14's battery, same base-link frame, is put back). The mesh keeps its absolute path; its mass goes by
+    part_mass / servo_mass / printed_density like any other part."""
+    asset = root.find("asset")
+    for it in items:
+        other = Path(it["export"]) if Path(it["export"]).is_absolute() else REPO / it["export"]
+        src = ET.parse(other).getroot()
+        el = next((b for b in src.iter("body") if b.get("name") == it["body"]), None)
+        if el is None:
+            raise SystemExit(f"borrow: no body {it['body']} in {other}")
+        if el.find("body") is not None or el.find("joint") is not None:
+            raise SystemExit(f"borrow: {it['body']} carries a joint or other parts; only a welded part can be borrowed")
+        into = next((b for b in root.iter("body") if b.get("name") == it["into"]), None)
+        if into is None:
+            raise SystemExit(f"borrow: no body {it['into']} in the export to put {it['body']} under")
+        if any(b.get("name") == it["body"] for b in root.iter("body")):
+            raise SystemExit(f"borrow: the export already has a body {it['body']}")
+        meshes = {g.get("mesh") for g in el.iter("geom") if g.get("mesh")}
+        meshdir = other.parent / (src.find("compiler").get("meshdir") or "") if src.find("compiler") is not None else other.parent
+        for e in src.find("asset").findall("mesh"):
+            if e.get("name") in meshes:
+                e = ET.fromstring(ET.tostring(e))
+                e.set("file", str((meshdir / e.get("file")).resolve()))
+                asset.append(e)
+        into.append(ET.fromstring(ET.tostring(el)))
 
 
 def mesh_volume(m: mujoco.MjModel, b: int) -> float:
@@ -392,6 +422,7 @@ def build(cfg: dict) -> Path:
     ostrbot = c.get("layout") == "ostrbot"
     src_root = ET.parse(src).getroot()
     exclude_parts(src_root, c.get("exclude") or [])
+    borrow_parts(src_root, c.get("borrow") or [])
     src_root.find("compiler").set("meshdir", str(src.parent))
     m0 = mujoco.MjModel.from_xml_string(ET.tostring(src_root, encoding="unicode"))
     d0 = mujoco.MjData(m0)
@@ -495,6 +526,59 @@ def build(cfg: dict) -> Path:
             mass[b], kind[b] = float(c["servo_mass"]), "servo"
         else:
             mass[b], kind[b] = mesh_volume(m0, b) * c["printed_density"] * 1000.0, "printed"
+    # cad.group_mass: a sub-assembly weighed as one piece (robot v17's controller board, 65 parts): every body under an
+    # occurrence of that component shares its mass by volume ...
+    groups, merged, merged_away = {}, {}, set()
+    for g, total in (c.get("group_mass") or {}).items():
+        ids = [b for b in range(1, m0.nbody) if g in [component(seg) for seg in m0.body(b).name.split("__")[1:-1]]]
+        if not ids:
+            raise SystemExit(f"group_mass: no part under an occurrence of {g!r} in the export")
+        vol = {b: mesh_volume(m0, b) for b in ids}
+        for b in ids:
+            mass[b], kind[b] = float(total) * vol[b] / sum(vol.values()), "board"
+        print(f"group {g}: {len(ids)} parts, {sum(vol.values()) * 1e6:.2f} cm3, {float(total) * 1000:.1f} g")
+        groups[g] = ids
+    # ... and is written as ONE welded body (the first part's frame, named <link>_<group>): its composite mass, COM and
+    # inertia, all the parts' triangles in one mesh. 65 tiny bodies cost the simulator for nothing.
+    for g, ids in groups.items():
+        parents = {int(m0.body_parentid[b]) for b in ids}
+        if len(parents) != 1 or any(children[b] for b in ids) or any(b in jnt_of or b in locked_body for b in ids):
+            raise SystemExit(f"group_mass {g!r}: its parts must be welded leaves under one body to be merged")
+        ref = ids[0]
+        p_ref, R_ref = d0.xpos[ref].copy(), d0.xmat[ref].reshape(3, 3).copy()
+        mt = sum(mass[b] for b in ids)
+        com_w = sum(mass[b] * d0.xipos[b] for b in ids) / mt
+        I_w = np.zeros((3, 3))
+        for b in ids:
+            Ri = d0.ximat[b].reshape(3, 3)
+            r = d0.xipos[b] - com_w
+            I_w += Ri @ np.diag(m0.body_inertia[b] * mass[b] / m0.body_mass[b]) @ Ri.T
+            I_w += mass[b] * (r @ r * np.eye(3) - np.outer(r, r))
+        I = R_ref.T @ I_w @ R_ref
+        # The visual: parts of up to 2000 triangles as they are, bigger ones (SMD packages of 10k) as their box in the
+        # first part's frame; all the triangles would be over MuJoCo's 200k per STL.
+        cube = np.array([[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4],
+                         [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]])
+        tri = []
+        for b in ids:
+            t = mesh_triangles_world(m0, d0, b)
+            if len(t) > 2000:
+                v = (t.reshape(-1, 3) - p_ref) @ R_ref
+                lo, hi = v.min(0), v.max(0)
+                corners = np.array([[x, y, z] for z in (lo[2], hi[2]) for x, y in
+                                    ((lo[0], lo[1]), (hi[0], lo[1]), (hi[0], hi[1]), (lo[0], hi[1]))])
+                t = (corners @ R_ref.T + p_ref)[cube]
+            tri.append(t)
+        tri = np.vstack(tri)
+        merged[ref] = {"mass": mt, "com": R_ref.T @ (com_w - p_ref), "inertia": (I + I.T) / 2,
+                       "tri": (tri - p_ref) @ R_ref}
+        for b in ids[1:]:
+            merged_away.add(b)
+            del names[b]
+        names[ref] = f"{link[ref] if ostrbot else 'trunk'}_{g}".replace("-", "_").lower()
+        mass[ref] = mt
+        print(f"group {g}: merged into one body {names[ref]!r}, COM {fmt(np.round(C.T @ (com_w - d0.xpos[trunk]) * 1000, 2))}"
+              f" mm from the trunk origin (robot axes)")
 
     # Feet: the box under each sole, from the mesh's lowest points at the zero pose; with
     # cad.sole "plane", the flat of the mesh's bottom, tilted as it is.
@@ -661,10 +745,17 @@ def build(cfg: dict) -> Path:
                 "name": n, "class": servo, "pos": fmt(m0.jnt_pos[j]),
                 "axis": fmt(m0.jnt_axis[j] * sign[n]), "range": fmt(sorted([lo, hi])),
             })
-        ET.SubElement(el, "inertial", {
-            "pos": fmt(ipos), "quat": fmt(iquat), "mass": f"{mass[b]:.9g}",
-            "diaginertia": fmt(m0.body_inertia[b] * mass[b] / m0.body_mass[b]),
-        })
+        if b in merged:
+            I = merged[b]["inertia"]
+            ET.SubElement(el, "inertial", {
+                "pos": fmt(merged[b]["com"]), "mass": f"{mass[b]:.9g}",
+                "fullinertia": fmt([I[0, 0], I[1, 1], I[2, 2], I[0, 1], I[0, 2], I[1, 2]]),
+            })
+        else:
+            ET.SubElement(el, "inertial", {
+                "pos": fmt(ipos), "quat": fmt(iquat), "mass": f"{mass[b]:.9g}",
+                "diaginertia": fmt(m0.body_inertia[b] * mass[b] / m0.body_mass[b]),
+            })
         g = {"type": "mesh", "mesh": names[b], "material": kind[b]}
         if b == trunk:
             g["quat"] = fmt(quat(G))
@@ -754,7 +845,8 @@ def build(cfg: dict) -> Path:
                 ET.SubElement(box, "geom", {"type": "box", "size": fmt([sx / 2, sy / 2, sz / 2]),
                                             "material": "placeholder"})
         for k in sorted(children[b], key=rank):
-            emit(k, el)
+            if k not in merged_away:
+                emit(k, el)
 
     emit(trunk, worldbody)
     for b in names:
@@ -777,7 +869,11 @@ def build(cfg: dict) -> Path:
         shutil.rmtree(out)
     (out / "assets").mkdir(parents=True)
     for b in names:
-        shutil.copy(src.parent / mesh_file[m0.body(b).name], out / "assets" / f"{names[b]}.stl")
+        if b in merged:
+            tri = merged[b]["tri"]
+            write_stl(out / "assets" / f"{names[b]}.stl", tri.reshape(-1, 3), [(3 * i, 3 * i + 1, 3 * i + 2) for i in range(len(tri))])
+        else:
+            shutil.copy(src.parent / mesh_file[m0.body(b).name], out / "assets" / f"{names[b]}.stl")
     if pad:
         write_stl(out / "assets" / "sole_pad.stl", pad["V"], pad["T"])
     if soles:

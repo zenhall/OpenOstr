@@ -73,6 +73,17 @@ struct BipedSafetyConfig {
   uint32_t stall_time_us = 500000;
 };
 
+// Per-run limits of the board's own runs (biped/main.cpp, md_modes.h; docs/results/2026-11-30-wifi-firmware.md §4).
+// The default is what every host session and the WALK run get: unchanged. GETUP / TOPRONE / RECOVER start lying down
+// and turn the trunk by more than 90 deg, so for them the tilt check is off (md_modes.h's phase time limits, fall
+// count and servo guards stand in for it) and a measured joint is checked against the startup-ramp bounds (the limits
+// widened by half their range each way) plus the margin for the whole run: a body lying on a leg pushes it there.
+// The targets are still clamped to the normal limits once the startup ramp ends, as in training (--clamp-targets).
+struct BipedRunLimits {
+  bool tilt_check = true;
+  bool expanded_margin = false;
+};
+
 struct BipedSample {
   bool pos_ok[kBipedSlots] = {};
   uint16_t pos[kBipedSlots] = {};
@@ -118,6 +129,12 @@ class BipedSafety {
   uint16_t pos_valid_mask() const;
   uint16_t drive_out_of_range_mask(bool startup_ramp = false) const;
   void FinishStartupRamp() { startup_ramp_ = false; }
+  bool startup_ramp() const { return startup_ramp_; }
+  // Not while armed (kRejectedArmed). HELLO and every BIPED_LIMITS put the default back.
+  AckCode SetRunLimits(const BipedRunLimits& run);
+  const BipedRunLimits& run_limits() const { return run_; }
+  // Up from the trunk's pose at ARM, as the tilt check sees it: cos of the angle (1 = no tilt).
+  float tilt_cos_from_arm() const;
   const uint16_t* targets() const { return target_; }
   // Bumped every time the targets change: the main loop writes the servos when
   // this moves, instead of comparing fifteen numbers.
@@ -148,6 +165,7 @@ class BipedSafety {
   float rate_counts_s_ = 0.0f;
   float hold_rate_counts_s_ = 0.0f;
   float tilt_cos_ = 0.5f;
+  BipedRunLimits run_;
 
   bool pos_valid_[kBipedSlots] = {};
   uint16_t pos_[kBipedSlots] = {};

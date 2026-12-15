@@ -42,6 +42,8 @@ from ostrbot.protocol import (  # noqa: E402
     BipedPolicyCmdFrame,
     BipedPolicyFrame,
     BipedPolicySetupFrame,
+    BipedModeFrame,
+    NetConfigFrame,
     BipedServoVelFrame,
     BipedStateFrame,
     CommandFrame,
@@ -167,6 +169,18 @@ GOLDEN_BIPED_POLICY = BipedPolicyFrame(
     action=tuple((k - 5) * -0.25 for k in range(11)),
 )
 
+GOLDEN_BIPED_MODE = BipedModeFrame(seq=0x00054321, t_us=0x0BADF00D, run=4, phase=7, role=3, reason=9,
+                                   policy_id=0xCAFEF00D, vx=0.15625, wz=-0.375, duration_ms=5000, source=1)
+
+GOLDEN_NET_CONFIG = NetConfigFrame(seq=0x00000CCC, key=4, value=b"ostrbot-test")
+
+
+def _net_config_maker(frame) -> str:
+    lines = ["inline ostr::NetConfigFrame MakeNetConfig() {", "  ostr::NetConfigFrame f;",
+             f"  f.seq = {frame.seq}u;", f"  f.key = {frame.key}u;", f"  f.len = {len(frame.value)}u;"]
+    lines += [f"  f.value[{i}] = {b}u;" for i, b in enumerate(frame.value)]
+    return "\n".join(lines + ["  return f;", "}"]) + "\n"
+
 
 INST_SYNC_WRITE = 0x83
 BROADCAST_ID = 0xFE
@@ -280,6 +294,10 @@ def render() -> str:
         _cpp_bytes("kBipedPolicyCmdBytes", GOLDEN_BIPED_POLICY_CMD.encode()),
         _cpp_maker("MakeBipedPolicy", "ostr::BipedPolicyFrame", GOLDEN_BIPED_POLICY),
         _cpp_bytes("kBipedPolicyBytes", GOLDEN_BIPED_POLICY.encode()),
+        _cpp_maker("MakeBipedMode", "ostr::BipedModeFrame", GOLDEN_BIPED_MODE),
+        _cpp_bytes("kBipedModeBytes", GOLDEN_BIPED_MODE.encode()),
+        _net_config_maker(GOLDEN_NET_CONFIG),
+        _cpp_bytes("kNetConfigBytes", GOLDEN_NET_CONFIG.encode()),
         "// Servo bus packets (ostrbot/scs.py build_packet, ostrbot/em3.py).",
         *(_cpp_bytes(name, data) for name, data in SERVO_PACKETS.items()),
         "}  // namespace golden",

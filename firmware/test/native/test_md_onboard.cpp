@@ -1,6 +1,9 @@
 // Native parity test of the on-board policy (firmware/src/md_onboard.*): the C++ observation, network and targets
 // against the Python reference, from vectors.txt written by scripts/md_onboard_vectors.py, with that run's
-// md_policy_weights.h on the include path. Run with scripts/test_md_onboard_native.sh.
+// md_policies.h (A, and B and C when given) on the include path. Run with scripts/test_md_onboard_native.sh.
+//
+//   ROLE:  another policy takes over (set_net + Handover), as the recovery mode does: its own default pose and last
+//          action, the joint speed continuing.
 //
 //   SETUP: BIPED_POLICY_SETUP is accepted, and refused for another policy id or a bad calibration.
 //   STEP:  raw counts / chip gyro / chip gravity / dt / command in -> MdController's observation, the board net's
@@ -19,7 +22,7 @@
 #include <vector>
 
 #include "md_onboard.h"
-#include "md_policy_weights.h"
+#include "md_policies.h"
 
 using namespace ostr;
 
@@ -50,14 +53,21 @@ int main(int argc, char** argv) {
     perror(argv[1]);
     return 2;
   }
+  // The board copies the weights into RAM when it can: run the copies, they must give the same numbers. One
+  // buffer per role here; the board reuses one internal buffer and copies at each hand-over (same bytes).
+  std::vector<uint8_t> ram[4];
+  MdNet ram_net[4];
+  for (uint8_t r = 1; r <= 3; ++r) {
+    const MdNet* net = MdOnboardNet(r);
+    if (net == nullptr) continue;
+    ram[r].resize(MdNetBytes(*net) + 4);
+    uint8_t* aligned = reinterpret_cast<uint8_t*>((reinterpret_cast<uintptr_t>(ram[r].data()) + 3u) & ~uintptr_t{3});
+    MdNetToRam(*net, aligned, &ram_net[r]);
+    printf("role %u: weights %zu bytes, policy id 0x%08X\n", r, MdNetBytes(*net), net->policy_id);
+  }
   const MdNet& flash_net = MdPolicyNet();
-  // The board copies the weights into RAM when it can: run the copy, it must give the same numbers.
-  std::vector<uint8_t> ram(MdNetBytes(flash_net) + 4);
-  uint8_t* aligned = reinterpret_cast<uint8_t*>((reinterpret_cast<uintptr_t>(ram.data()) + 3u) & ~uintptr_t{3});
-  MdNet ram_net;
-  MdNetToRam(flash_net, aligned, &ram_net);
-  MdOnboard md(&ram_net);
-  printf("weights %zu bytes, policy id 0x%08X\n", MdNetBytes(flash_net), flash_net.policy_id);
+  MdOnboard md(&ram_net[1]);
+  int handovers = 0;
 
   char tag[16];
   int line_no = 0;
@@ -96,6 +106,12 @@ int main(int argc, char** argv) {
       Check(md.Setup(bad) == AckCode::kBadPolicy, "a mount that is no rotation is refused", line_no);
       Check(!md.have_setup(), "no setup after refusals", line_no);
       Check(md.Setup(s) == AckCode::kOk, "the setup is accepted", line_no);
+    } else if (strcmp(tag, "ROLE") == 0) {
+      unsigned r = 0;
+      if (fscanf(f, "%u", &r) != 1 || r < 1 || r > 3 || MdOnboardNet(static_cast<uint8_t>(r)) == nullptr) return 2;
+      md.set_net(&ram_net[r]);
+      md.Handover();
+      ++handovers;
     } else if (strcmp(tag, "STEP") == 0) {
       int reset = 0;
       unsigned counts_in[kBipedSlots];
@@ -143,12 +159,18 @@ int main(int argc, char** argv) {
       ++steps;
     } else if (strcmp(tag, "OBS") == 0) {
       float obs[kMdObs], want_act[kMdJoints], float_act[kMdJoints], act[kMdJoints];
+      unsigned role = 0;
+      if (fscanf(f, "%u", &role) != 1 || role < 1 || role > 3 || MdOnboardNet(static_cast<uint8_t>(role)) == nullptr) {
+        return 2;
+      }
+      const MdNet& rnet = ram_net[role];
+      const MdNet& fnet = *MdOnboardNet(static_cast<uint8_t>(role));
       for (size_t k = 0; k < kMdObs; ++k) fscanf(f, "%f", &obs[k]);
       for (size_t j = 0; j < kMdJoints; ++j) fscanf(f, "%f", &want_act[j]);
       for (size_t j = 0; j < kMdJoints; ++j) fscanf(f, "%f", &float_act[j]);
-      MdForward(ram_net, obs, act);
+      MdForward(rnet, obs, act);
       float flash_act[kMdJoints];
-      MdForward(flash_net, obs, flash_act);
+      MdForward(fnet, obs, flash_act);
       for (size_t j = 0; j < kMdJoints; ++j) {
         rec_err = fmaxf(rec_err, fabsf(act[j] - want_act[j]));
         rec_quant = fmaxf(rec_quant, fabsf(act[j] - float_act[j]));
@@ -163,6 +185,7 @@ int main(int argc, char** argv) {
   }
   fclose(f);
   Check(steps > 0 && recorded > 0, "vectors had steps and recorded observations", line_no);
+  printf("policy switches %d (first policy included); A id 0x%08X\n", handovers, flash_net.policy_id);
   printf("steps %d: observation max error %.2g (angles, gravity, rates, actions), action vs reference %.3g deg,"
          " targets off by one count %d times\n", steps, obs_err, act_err * kRadToDeg, target_off);
   printf("recorded %d: action vs reference %.3g deg\n", recorded, rec_err * kRadToDeg);

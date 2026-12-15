@@ -1,0 +1,599 @@
+<mujoco model="robot">
+    <compiler angle="radian" eulerseq="XYZ" inertiafromgeom="false" />
+    <option timestep="0.002" integrator="implicitfast" />
+    <asset>
+        <mesh name="base-link_1" file="meshes/base-link_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__battery_1" file="meshes/base-link_1__battery_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__Servo_1" file="meshes/base-link_1__Servo_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__Servo_2" file="meshes/base-link_1__Servo_2.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__base-link-xiao_1" file="meshes/base-link_1__base-link-xiao_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__BoardtLvn_1" file="meshes/base-link_1__board_1__BoardtLvn_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__C1CAP-SMD_BD8.0-L8.3-W8.3-FDCAP-SMD_BD8.0-L8.3-W8.3-FDSOLm_1__CAP-SMD_BD8.0-L8.3-W8.3-FDCAP-SMD_BD8.0-L8.3-W8.3-FDCFMU_1" file="meshes/base-link_1__board_1__C1CAP-SMD_BD8.0-L8.3-W8.3-FDCAP-SMD_BD8.0-L8.3-W8.3-FDSOLm_1__CAP-SMD_BD8.0-L8.3-W8.3-FDCAP-SMD_BD8.0-L8.3-W8.3-FDCFMU_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__D1SMA_L4.4-W2.8-LS5.4-RDSMA_L4.4-W2.8-LS5.4-RDAW61_1__SMA_L4.4-W2.8-LS5.4-RDSMA_L4.4-W2.8-LS5.4-RDIMUB_1" file="meshes/base-link_1__board_1__D1SMA_L4.4-W2.8-LS5.4-RDSMA_L4.4-W2.8-LS5.4-RDAW61_1__SMA_L4.4-W2.8-LS5.4-RDSMA_L4.4-W2.8-LS5.4-RDIMUB_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__C3C0805C0805_L2.0-W1.3-H1.3U7gD_1__C0805C0805_L2.0-W1.3-H1.3OWKi_1" file="meshes/base-link_1__board_1__C3C0805C0805_L2.0-W1.3-H1.3U7gD_1__C0805C0805_L2.0-W1.3-H1.3OWKi_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__C4C0805C0805_L2.0-W1.3-H1.3WK3m_1__C0805C0805_L2.0-W1.3-H1.3OWKi_2" file="meshes/base-link_1__board_1__C4C0805C0805_L2.0-W1.3-H1.3WK3m_1__C0805C0805_L2.0-W1.3-H1.3OWKi_2.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__C7C0805C0805_L2.0-W1.3-H1.3O0Zw_1__C0805C0805_L2.0-W1.3-H1.3OWKi_3" file="meshes/base-link_1__board_1__C7C0805C0805_L2.0-W1.3-H1.3O0Zw_1__C0805C0805_L2.0-W1.3-H1.3OWKi_3.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__C8C0805C0805_L2.0-W1.3-H1.3UAfS_1__C0805C0805_L2.0-W1.3-H1.3OWKi_4" file="meshes/base-link_1__board_1__C8C0805C0805_L2.0-W1.3-H1.3UAfS_1__C0805C0805_L2.0-W1.3-H1.3OWKi_4.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__C9C0805C0805_L2.0-W1.3-H1.3EYDT_1__C0805C0805_L2.0-W1.3-H1.3OWKi_5" file="meshes/base-link_1__board_1__C9C0805C0805_L2.0-W1.3-H1.3EYDT_1__C0805C0805_L2.0-W1.3-H1.3OWKi_5.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__C10C0805C0805_L2.0-W1.3-H1.3BTXy_1__C0805C0805_L2.0-W1.3-H1.3OWKi_6" file="meshes/base-link_1__board_1__C10C0805C0805_L2.0-W1.3-H1.3BTXy_1__C0805C0805_L2.0-W1.3-H1.3OWKi_6.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__C14C0805C0805_L2.0-W1.3-H1.3IG07_1__C0805C0805_L2.0-W1.3-H1.3OWKi_7" file="meshes/base-link_1__board_1__C14C0805C0805_L2.0-W1.3-H1.3IG07_1__C0805C0805_L2.0-W1.3-H1.3OWKi_7.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__D4SOD-323_L1.7-W1.3-LS2.6-RD-1SOD-323_L1.7-W1.3-LS2.6-RD-1Luf5_1__SOD-323_L1.7-W1.3-LS2.6-RD-1SOD-323_L1.7-W1.3-LS2.6-RD-1noq0_1" file="meshes/base-link_1__board_1__D4SOD-323_L1.7-W1.3-LS2.6-RD-1SOD-323_L1.7-W1.3-LS2.6-RD-1Luf5_1__SOD-323_L1.7-W1.3-LS2.6-RD-1SOD-323_L1.7-W1.3-LS2.6-RD-1noq0_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__D2SOD-123_L2.7-W1.6-LS3.7-RD-1SOD-123_L2.7-W1.6-LS3.7-RD-1fiLl_1__SOD-123_L2.7-W1.6-LS3.7-RD-1SOD-123_L2.7-W1.6-LS3.7-RD-1q0wW_1" file="meshes/base-link_1__board_1__D2SOD-123_L2.7-W1.6-LS3.7-RD-1SOD-123_L2.7-W1.6-LS3.7-RD-1fiLl_1__SOD-123_L2.7-W1.6-LS3.7-RD-1SOD-123_L2.7-W1.6-LS3.7-RD-1q0wW_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__D3SOD-123_L2.7-W1.6-LS3.7-RD-1SOD-123_L2.7-W1.6-LS3.7-RD-1csyT_1__SOD-123_L2.7-W1.6-LS3.7-RD-1SOD-123_L2.7-W1.6-LS3.7-RD-1q0wW_2" file="meshes/base-link_1__board_1__D3SOD-123_L2.7-W1.6-LS3.7-RD-1SOD-123_L2.7-W1.6-LS3.7-RD-1csyT_1__SOD-123_L2.7-W1.6-LS3.7-RD-1SOD-123_L2.7-W1.6-LS3.7-RD-1q0wW_2.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__LED1LED-SMD_L1.6-W0.8-R-RDLED0603_L1.6-W0.8-H0.6r1A1_1__LED-SMD_L1.6-W0.8-R-RDLED0603_L1.6-W0.8-H0.6lx1t_1" file="meshes/base-link_1__board_1__LED1LED-SMD_L1.6-W0.8-R-RDLED0603_L1.6-W0.8-H0.6r1A1_1__LED-SMD_L1.6-W0.8-R-RDLED0603_L1.6-W0.8-H0.6lx1t_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__LED2LED-SMD_L1.6-W0.8-R-RDLED0603_L1.6-W0.8-H0.6l350_1__LED-SMD_L1.6-W0.8-R-RDLED0603_L1.6-W0.8-H0.6lx1t_2" file="meshes/base-link_1__board_1__LED2LED-SMD_L1.6-W0.8-R-RDLED0603_L1.6-W0.8-H0.6l350_1__LED-SMD_L1.6-W0.8-R-RDLED0603_L1.6-W0.8-H0.6lx1t_2.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__C2C0402C0402_L1.0-W0.5-H0.5snha_1__C0402C0402_L1.0-W0.5-H0.5Dzko_1" file="meshes/base-link_1__board_1__C2C0402C0402_L1.0-W0.5-H0.5snha_1__C0402C0402_L1.0-W0.5-H0.5Dzko_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__C5C0402C0402_L1.0-W0.5-H0.5wqrG_1__C0402C0402_L1.0-W0.5-H0.5Dzko_2" file="meshes/base-link_1__board_1__C5C0402C0402_L1.0-W0.5-H0.5wqrG_1__C0402C0402_L1.0-W0.5-H0.5Dzko_2.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__C6C0402C0402_L1.0-W0.5-H0.5bcxM_1__C0402C0402_L1.0-W0.5-H0.5Dzko_3" file="meshes/base-link_1__board_1__C6C0402C0402_L1.0-W0.5-H0.5bcxM_1__C0402C0402_L1.0-W0.5-H0.5Dzko_3.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__C11C0402C0402_L1.0-W0.5-H0.5cYVy_1__C0402C0402_L1.0-W0.5-H0.5Dzko_4" file="meshes/base-link_1__board_1__C11C0402C0402_L1.0-W0.5-H0.5cYVy_1__C0402C0402_L1.0-W0.5-H0.5Dzko_4.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__C12C0402C0402_L1.0-W0.5-H0.5YMaz_1__C0402C0402_L1.0-W0.5-H0.5Dzko_5" file="meshes/base-link_1__board_1__C12C0402C0402_L1.0-W0.5-H0.5YMaz_1__C0402C0402_L1.0-W0.5-H0.5Dzko_5.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__C13C0402C0402_L1.0-W0.5-H0.5bLMS_1__C0402C0402_L1.0-W0.5-H0.5Dzko_6" file="meshes/base-link_1__board_1__C13C0402C0402_L1.0-W0.5-H0.5bLMS_1__C0402C0402_L1.0-W0.5-H0.5Dzko_6.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__C15C0402C0402_L1.0-W0.5-H0.563xF_1__C0402C0402_L1.0-W0.5-H0.5Dzko_7" file="meshes/base-link_1__board_1__C15C0402C0402_L1.0-W0.5-H0.563xF_1__C0402C0402_L1.0-W0.5-H0.5Dzko_7.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__C16C0402C0402_L1.0-W0.5-H0.5SwEv_1__C0402C0402_L1.0-W0.5-H0.5Dzko_8" file="meshes/base-link_1__board_1__C16C0402C0402_L1.0-W0.5-H0.5SwEv_1__C0402C0402_L1.0-W0.5-H0.5Dzko_8.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__C17C0402C0402_L1.0-W0.5-H0.5sU8I_1__C0402C0402_L1.0-W0.5-H0.5Dzko_9" file="meshes/base-link_1__board_1__C17C0402C0402_L1.0-W0.5-H0.5sU8I_1__C0402C0402_L1.0-W0.5-H0.5Dzko_9.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__C18C0402C0402_L1.0-W0.5-H0.5zEbC_1__C0402C0402_L1.0-W0.5-H0.5Dzko_10" file="meshes/base-link_1__board_1__C18C0402C0402_L1.0-W0.5-H0.5zEbC_1__C0402C0402_L1.0-W0.5-H0.5Dzko_10.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__C19C0402C0402_L1.0-W0.5-H0.5c8MT_1__C0402C0402_L1.0-W0.5-H0.5Dzko_11" file="meshes/base-link_1__board_1__C19C0402C0402_L1.0-W0.5-H0.5c8MT_1__C0402C0402_L1.0-W0.5-H0.5Dzko_11.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__C20C0402C0402_L1.0-W0.5-H0.5zn8D_1__C0402C0402_L1.0-W0.5-H0.5Dzko_12" file="meshes/base-link_1__board_1__C20C0402C0402_L1.0-W0.5-H0.5zn8D_1__C0402C0402_L1.0-W0.5-H0.5Dzko_12.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__C21C0402C0402_L1.0-W0.5-H0.5GCbF_1__C0402C0402_L1.0-W0.5-H0.5Dzko_13" file="meshes/base-link_1__board_1__C21C0402C0402_L1.0-W0.5-H0.5GCbF_1__C0402C0402_L1.0-W0.5-H0.5Dzko_13.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__C22C0402C0402_L1.0-W0.5-H0.5bPQV_1__C0402C0402_L1.0-W0.5-H0.5Dzko_14" file="meshes/base-link_1__board_1__C22C0402C0402_L1.0-W0.5-H0.5bPQV_1__C0402C0402_L1.0-W0.5-H0.5Dzko_14.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__U1WIRELM-SMD_ESP32-S3-WROOM-1WIRELM-SMD_ESP32-S3-WROOM-1GikR_1__WIRELM-SMD_ESP32-S3-WROOM-1WIRELM-SMD_ESP32-S3-WROOM-1Pj5R_1" file="meshes/base-link_1__board_1__U1WIRELM-SMD_ESP32-S3-WROOM-1WIRELM-SMD_ESP32-S3-WROOM-1GikR_1__WIRELM-SMD_ESP32-S3-WROOM-1WIRELM-SMD_ESP32-S3-WROOM-1Pj5R_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__SW1SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.56CSr_1__SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5nDn7_1" file="meshes/base-link_1__board_1__SW1SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.56CSr_1__SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5nDn7_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__SW2SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5UIZH_1__SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5nDn7_2" file="meshes/base-link_1__board_1__SW2SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5UIZH_1__SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5nDn7_2.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__J1CONN-TH_XT30PW-MCONN-TH_XT30PW-MulCc_1__CONN-TH_XT30PW-MCONN-TH_XT30PW-Mq22F_1" file="meshes/base-link_1__board_1__J1CONN-TH_XT30PW-MCONN-TH_XT30PW-MulCc_1__CONN-TH_XT30PW-MCONN-TH_XT30PW-Mq22F_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__U3VSSOP-8_L2.3-W2.0-P0.50-LS3.1-BRVSSOP-8_L2.3-W2.0-P0.50-LS3.1-BLPSc3_1__VSSOP-8_L2.3-W2.0-P0.50-LS3.1-BRVSSOP-8_L2.3-W2.0-P0.50-LS3.1-BLauID_1" file="meshes/base-link_1__board_1__U3VSSOP-8_L2.3-W2.0-P0.50-LS3.1-BRVSSOP-8_L2.3-W2.0-P0.50-LS3.1-BLPSc3_1__VSSOP-8_L2.3-W2.0-P0.50-LS3.1-BRVSSOP-8_L2.3-W2.0-P0.50-LS3.1-BLauID_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__U5SOT-223-3_L6.5-W3.4-P2.30-LS7.0-BRSOT-223-4P_L6.5-W3.5-H1.6-LS7.0-P2.30fbMG_1__SOT-223-3_L6.5-W3.4-P2.30-LS7.0-BRSOT-223-4P_L6.5-W3.5-H1.6-LS7.0-P2.306g4I_1" file="meshes/base-link_1__board_1__U5SOT-223-3_L6.5-W3.4-P2.30-LS7.0-BRSOT-223-4P_L6.5-W3.5-H1.6-LS7.0-P2.30fbMG_1__SOT-223-3_L6.5-W3.4-P2.30-LS7.0-BRSOT-223-4P_L6.5-W3.5-H1.6-LS7.0-P2.306g4I_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__U4SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BRSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95RDWx_1__SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BRSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95ruIB_1" file="meshes/base-link_1__board_1__U4SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BRSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95RDWx_1__SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BRSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95ruIB_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__U6SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BLSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95lcqN_1__SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BLSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95ruIB_1" file="meshes/base-link_1__board_1__U6SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BLSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95lcqN_1__SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BLSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95ruIB_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__U7SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BLSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95RIyB_1__SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BLSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95ruIB_2" file="meshes/base-link_1__board_1__U7SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BLSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95RIyB_1__SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BLSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95ruIB_2.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__L1IND-SMD_L4.0-W4.0IND-SMD_L4.0-W4.0-H1.9cYa2_1__IND-SMD_L4.0-W4.0IND-SMD_L4.0-W4.0-H1.9jcwz_1" file="meshes/base-link_1__board_1__L1IND-SMD_L4.0-W4.0IND-SMD_L4.0-W4.0-H1.9cYa2_1__IND-SMD_L4.0-W4.0IND-SMD_L4.0-W4.0-H1.9jcwz_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__U2LGA-14_L3.0-W2.5-P0.50-BRLGA-14_L3.0-W2.5-P0.50-BRihkW_1__LGA-14_L3.0-W2.5-P0.50-BRLGA-14_L3.0-W2.5-P0.50-BRABJK_1" file="meshes/base-link_1__board_1__U2LGA-14_L3.0-W2.5-P0.50-BRLGA-14_L3.0-W2.5-P0.50-BRihkW_1__LGA-14_L3.0-W2.5-P0.50-BRLGA-14_L3.0-W2.5-P0.50-BRABJK_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__J2USB-C_SMD-TYPE-C-31-M-12_1USB-C_SMD-TYPE-C-31-M-12_1ZV2B_1__USB-C_SMD-TYPE-C-31-M-12_1USB-C_SMD-TYPE-C-31-M-12_1U5Sb_1" file="meshes/base-link_1__board_1__J2USB-C_SMD-TYPE-C-31-M-12_1USB-C_SMD-TYPE-C-31-M-12_1ZV2B_1__USB-C_SMD-TYPE-C-31-M-12_1USB-C_SMD-TYPE-C-31-M-12_1U5Sb_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__R1R0402R0402_L1.0-W0.5-H0.4amSJ_1__R0402R0402_L1.0-W0.5-H0.4I2eq_1" file="meshes/base-link_1__board_1__R1R0402R0402_L1.0-W0.5-H0.4amSJ_1__R0402R0402_L1.0-W0.5-H0.4I2eq_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__R2R0402R0402_L1.0-W0.5-H0.4C1Tf_1__R0402R0402_L1.0-W0.5-H0.4I2eq_2" file="meshes/base-link_1__board_1__R2R0402R0402_L1.0-W0.5-H0.4C1Tf_1__R0402R0402_L1.0-W0.5-H0.4I2eq_2.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__R4R0402R0402_L1.0-W0.5-H0.4BA03_1__R0402R0402_L1.0-W0.5-H0.4I2eq_3" file="meshes/base-link_1__board_1__R4R0402R0402_L1.0-W0.5-H0.4BA03_1__R0402R0402_L1.0-W0.5-H0.4I2eq_3.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__R5R0402R0402_L1.0-W0.5-H0.4a44N_1__R0402R0402_L1.0-W0.5-H0.4I2eq_4" file="meshes/base-link_1__board_1__R5R0402R0402_L1.0-W0.5-H0.4a44N_1__R0402R0402_L1.0-W0.5-H0.4I2eq_4.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__R6R0402R0402_L1.0-W0.5-H0.4JDRu_1__R0402R0402_L1.0-W0.5-H0.4I2eq_5" file="meshes/base-link_1__board_1__R6R0402R0402_L1.0-W0.5-H0.4JDRu_1__R0402R0402_L1.0-W0.5-H0.4I2eq_5.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__R7R0402R0402_L1.0-W0.5-H0.4gzxG_1__R0402R0402_L1.0-W0.5-H0.4I2eq_6" file="meshes/base-link_1__board_1__R7R0402R0402_L1.0-W0.5-H0.4gzxG_1__R0402R0402_L1.0-W0.5-H0.4I2eq_6.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__R8R0402R0402_L1.0-W0.5-H0.4ZV6t_1__R0402R0402_L1.0-W0.5-H0.4I2eq_7" file="meshes/base-link_1__board_1__R8R0402R0402_L1.0-W0.5-H0.4ZV6t_1__R0402R0402_L1.0-W0.5-H0.4I2eq_7.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__R9R0402R0402_L1.0-W0.5-H0.41HeS_1__R0402R0402_L1.0-W0.5-H0.4I2eq_8" file="meshes/base-link_1__board_1__R9R0402R0402_L1.0-W0.5-H0.41HeS_1__R0402R0402_L1.0-W0.5-H0.4I2eq_8.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__R10R0402R0402_L1.0-W0.5-H0.4un80_1__R0402R0402_L1.0-W0.5-H0.4I2eq_9" file="meshes/base-link_1__board_1__R10R0402R0402_L1.0-W0.5-H0.4un80_1__R0402R0402_L1.0-W0.5-H0.4I2eq_9.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__R11R0402R0402_L1.0-W0.5-H0.4CZhf_1__R0402R0402_L1.0-W0.5-H0.4I2eq_10" file="meshes/base-link_1__board_1__R11R0402R0402_L1.0-W0.5-H0.4CZhf_1__R0402R0402_L1.0-W0.5-H0.4I2eq_10.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__R12R0402R0402_L1.0-W0.5-H0.48Bbt_1__R0402R0402_L1.0-W0.5-H0.4I2eq_11" file="meshes/base-link_1__board_1__R12R0402R0402_L1.0-W0.5-H0.48Bbt_1__R0402R0402_L1.0-W0.5-H0.4I2eq_11.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__R13R0402R0402_L1.0-W0.5-H0.4WHE8_1__R0402R0402_L1.0-W0.5-H0.4I2eq_12" file="meshes/base-link_1__board_1__R13R0402R0402_L1.0-W0.5-H0.4WHE8_1__R0402R0402_L1.0-W0.5-H0.4I2eq_12.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__R14R0402R0402_L1.0-W0.5-H0.4mZnb_1__R0402R0402_L1.0-W0.5-H0.4I2eq_13" file="meshes/base-link_1__board_1__R14R0402R0402_L1.0-W0.5-H0.4mZnb_1__R0402R0402_L1.0-W0.5-H0.4I2eq_13.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__R15R0402R0402_L1.0-W0.5-H0.4btDi_1__R0402R0402_L1.0-W0.5-H0.4I2eq_14" file="meshes/base-link_1__board_1__R15R0402R0402_L1.0-W0.5-H0.4btDi_1__R0402R0402_L1.0-W0.5-H0.4I2eq_14.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__R16R0402R0402_L1.0-W0.5-H0.4pxSO_1__R0402R0402_L1.0-W0.5-H0.4I2eq_15" file="meshes/base-link_1__board_1__R16R0402R0402_L1.0-W0.5-H0.4pxSO_1__R0402R0402_L1.0-W0.5-H0.4I2eq_15.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__R17R0402R0402_L1.0-W0.5-H0.4tmFf_1__R0402R0402_L1.0-W0.5-H0.4I2eq_16" file="meshes/base-link_1__board_1__R17R0402R0402_L1.0-W0.5-H0.4tmFf_1__R0402R0402_L1.0-W0.5-H0.4I2eq_16.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__R20R0402R0402_L1.0-W0.5-H0.4S0Lk_1__R0402R0402_L1.0-W0.5-H0.4I2eq_17" file="meshes/base-link_1__board_1__R20R0402R0402_L1.0-W0.5-H0.4S0Lk_1__R0402R0402_L1.0-W0.5-H0.4I2eq_17.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__R21R0402R0402_L1.0-W0.5-H0.4bh7x_1__R0402R0402_L1.0-W0.5-H0.4I2eq_18" file="meshes/base-link_1__board_1__R21R0402R0402_L1.0-W0.5-H0.4bh7x_1__R0402R0402_L1.0-W0.5-H0.4I2eq_18.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__R3R0603R0603LaUO_1__R0603R0603V1yL_1" file="meshes/base-link_1__board_1__R3R0603R0603LaUO_1__R0603R0603V1yL_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__R18R0603R0603c1bx_1__R0603R0603V1yL_2" file="meshes/base-link_1__board_1__R18R0603R0603c1bx_1__R0603R0603V1yL_2.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__J3CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3PAUmW_1__CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3PUPDz_1" file="meshes/base-link_1__board_1__J3CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3PAUmW_1__CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3PUPDz_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__J4CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3P0ooK_1__CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3PUPDz_2" file="meshes/base-link_1__board_1__J4CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3P0ooK_1__CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3PUPDz_2.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__J5CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3Pr8xJ_1__CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3PUPDz_3" file="meshes/base-link_1__board_1__J5CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3Pr8xJ_1__CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3PUPDz_3.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__board_1__J6CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3PIbdU_1__CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3PUPDz_4" file="meshes/base-link_1__board_1__J6CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3PIbdU_1__CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3PUPDz_4.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base-link_1__bat-shell_1" file="meshes/base-link_1__bat-shell_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="left-hip-yaw_1" file="meshes/left-hip-yaw_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="left-hip-yaw_1__Servo_1" file="meshes/left-hip-yaw_1__Servo_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="left-hip-yaw_1__servo-back_1" file="meshes/left-hip-yaw_1__servo-back_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="left-hip-roll_1" file="meshes/left-hip-roll_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="left-hip-pitch_1" file="meshes/left-hip-pitch_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="left-hip-pitch_1__servo-back_1__Servo_1" file="meshes/left-hip-pitch_1__servo-back_1__Servo_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="left-hip-pitch_1__servo-back_2__Servo_1" file="meshes/left-hip-pitch_1__servo-back_2__Servo_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="left-hip-pitch_1__left-hip-pitch-up_1" file="meshes/left-hip-pitch_1__left-hip-pitch-up_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="left-knee_1" file="meshes/left-knee_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="left-knee_1__Servo_1" file="meshes/left-knee_1__Servo_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="left-ankle_1" file="meshes/left-ankle_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="left-ankle_1__servo-back_1" file="meshes/left-ankle_1__servo-back_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="left-ankle_1__servo-back_1__servo-up_1" file="meshes/left-ankle_1__servo-back_1__servo-up_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="left-ankle_1__guijiao_1" file="meshes/left-ankle_1__guijiao_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="neck_1__servo-back_1__Servo_1" file="meshes/neck_1__servo-back_1__Servo_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="neck_1__servo-back_1" file="meshes/neck_1__servo-back_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="neck_1__servo-back_1__servo-up_1" file="meshes/neck_1__servo-back_1__servo-up_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="neck_1__servo-back_2" file="meshes/neck_1__servo-back_2.stl" scale="0.001 0.001 0.001" />
+        <mesh name="neck_1__servo-back_2__Servo_1" file="meshes/neck_1__servo-back_2__Servo_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="neck_1__servo-back_2__servo-up_1" file="meshes/neck_1__servo-back_2__servo-up_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="neck-up_1" file="meshes/neck-up_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="head-yaw_1__head_1__head-shell_1" file="meshes/head-yaw_1__head_1__head-shell_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="head-yaw_1__head_1__head-yaw_1__head-bottom_1" file="meshes/head-yaw_1__head_1__head-yaw_1__head-bottom_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="head-yaw_1__head_1__head-yaw_1__head-up-_1" file="meshes/head-yaw_1__head_1__head-yaw_1__head-up-_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="head-yaw_1__head_1__head-yaw_1__Servo_1" file="meshes/head-yaw_1__head_1__head-yaw_1__Servo_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="head-roll_1__head_1__head-roll_1__mouth-bottom_1" file="meshes/head-roll_1__head_1__head-roll_1__mouth-bottom_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="head-roll_1__head_1__head-roll_1__head-back_1" file="meshes/head-roll_1__head_1__head-roll_1__head-back_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="head-roll_1__head_1__head-roll_1__servo-back_2__Servo_1" file="meshes/head-roll_1__head_1__head-roll_1__servo-back_2__Servo_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="head-roll_1__head_1__head-roll_1__servo-back_2__servo-up_1" file="meshes/head-roll_1__head_1__head-roll_1__servo-back_2__servo-up_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="head-roll_1__head_1__head-roll_1__servo-back_3__Servo_1" file="meshes/head-roll_1__head_1__head-roll_1__servo-back_3__Servo_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="mouth-up_1__head_1__mouth-up_1" file="meshes/mouth-up_1__head_1__mouth-up_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="right-hip-yaw_1__left-hip-yaw_1__Servo_1" file="meshes/right-hip-yaw_1__left-hip-yaw_1__Servo_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="right-hip-yaw_1__left-hip-yaw_1" file="meshes/right-hip-yaw_1__left-hip-yaw_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="right-hip-yaw_1__left-hip-yaw_1__servo-back_1" file="meshes/right-hip-yaw_1__left-hip-yaw_1__servo-back_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="right-hip-roll_1__left-hip-roll_1" file="meshes/right-hip-roll_1__left-hip-roll_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="right-hip-pitch_1__left-hip-pitch-v3Mirror_1" file="meshes/right-hip-pitch_1__left-hip-pitch-v3Mirror_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="right-hip-pitch_1__left-hip-pitch-v3Mirror_1__servo-back-v16Mirror_1__Servo-v1Mirror_1" file="meshes/right-hip-pitch_1__left-hip-pitch-v3Mirror_1__servo-back-v16Mirror_1__Servo-v1Mirror_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="right-hip-pitch_1__left-hip-pitch-v3Mirror_1__servo-back-v16Mirror_2__Servo-v1Mirror_1" file="meshes/right-hip-pitch_1__left-hip-pitch-v3Mirror_1__servo-back-v16Mirror_2__Servo-v1Mirror_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="right-hip-pitch_1__left-hip-pitch-v3Mirror_1__right-hip-pitch-up_1" file="meshes/right-hip-pitch_1__left-hip-pitch-v3Mirror_1__right-hip-pitch-up_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="right-knee_1__left-knee_1__Servo_1" file="meshes/right-knee_1__left-knee_1__Servo_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="right-knee_1__left-knee_1" file="meshes/right-knee_1__left-knee_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="right-ankle_1__left-ankle-v4Mirror_1" file="meshes/right-ankle_1__left-ankle-v4Mirror_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="right-ankle_1__left-ankle-v4Mirror_1__servo-back-v17Mirror_1" file="meshes/right-ankle_1__left-ankle-v4Mirror_1__servo-back-v17Mirror_1.stl" scale="0.001 0.001 0.001" />
+        <mesh name="right-ankle_1__left-ankle-v4Mirror_1__guijiaoMirror_1" file="meshes/right-ankle_1__left-ankle-v4Mirror_1__guijiaoMirror_1.stl" scale="0.001 0.001 0.001" />
+    </asset>
+    <worldbody>
+        <light directional="true" pos="-0.5 0.5 3" dir="0 0 -1" />
+        <body name="base-link_1" pos="0 0 0" quat="6.12323294e-17 1 0 0">
+            <geom name="base-link_1_geom" type="mesh" mesh="base-link_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+            <inertial mass="0.102737663" pos="0.00199864346 0.00121294963 -0.00655330911" fullinertia="2.70639575e-05 2.62087285e-05 4.08235177e-05 -1.43761553e-06 3.59097448e-06 2.76062231e-06" />
+            <body name="base-link_1__battery_1" pos="0 0 0.006" quat="1 0 0 0">
+                <geom name="base-link_1__battery_1_geom" type="mesh" mesh="base-link_1__battery_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="0.2201925" pos="-0.0375939989 -1.25310992e-21 0.0225" fullinertia="7.20212969e-05 6.08098276e-05 2.18174057e-05 8.71525172e-23 1.74305034e-22 -2.37131277e-21" />
+            </body>
+            <body name="base-link_1__Servo_1" pos="0 0.017 0" quat="1 0 2.77555756e-17 0">
+                <geom name="base-link_1__Servo_1_geom" type="mesh" mesh="base-link_1__Servo_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="0.0527371406" pos="-0.00809497789 -4.50754075e-10 -0.0120811084" fullinertia="2.48860173e-06 5.48640992e-06 4.2324073e-06 -1.60999557e-08 -1.00313167e-07 1.37832244e-12" />
+            </body>
+            <body name="base-link_1__Servo_2" pos="0 -0.017 0" quat="1 0 5.55111512e-17 0">
+                <geom name="base-link_1__Servo_2_geom" type="mesh" mesh="base-link_1__Servo_2" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="0.0527371406" pos="-0.00809497789 -4.50754075e-10 -0.0120811084" fullinertia="2.48860173e-06 5.48640992e-06 4.2324073e-06 -1.60999557e-08 -1.00313167e-07 1.37832244e-12" />
+            </body>
+            <body name="base-link_1__base-link-xiao_1" pos="0 0 0" quat="1 0 0 0">
+                <geom name="base-link_1__base-link-xiao_1_geom" type="mesh" mesh="base-link_1__base-link-xiao_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="0.00551865864" pos="0.0169999999 -0.0146245871 -0.0202500055" fullinertia="4.10607693e-07 4.65766594e-07 6.07557306e-08 -9.90842348e-17 2.92120955e-15 4.05774665e-09" />
+            </body>
+            <body name="base-link_1__board_1__BoardtLvn_1" pos="-0.023594 -0.021577 -0.048788" quat="0.707106781 -1.25847917e-16 -0.707106781 -9.0039796e-17">
+                <geom name="base-link_1__board_1__BoardtLvn_1_geom" type="mesh" mesh="base-link_1__board_1__BoardtLvn_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="0.0267735467" pos="0.0255124707 0.0215412043 0.000793078467" fullinertia="4.10250274e-06 5.65386832e-06 9.74514449e-06 -6.70581726e-10 8.07326494e-24 8.41271222e-22" />
+            </body>
+            <body name="base-link_1__board_1__C1CAP-SMD_BD8.0-L8.3-W8.3-FDCAP-SMD_BD8.0-L8.3-W8.3-FDSOLm_1__CAP-SMD_BD8.0-L8.3-W8.3-FDCAP-SMD_BD8.0-L8.3-W8.3-FDCFMU_1" pos="-0.025230157 0.00242604801 -0.0368499761" quat="-1.48918263e-16 0.707106781 -8.65956056e-17 -0.707106781">
+                <geom name="base-link_1__board_1__C1CAP-SMD_BD8.0-L8.3-W8.3-FDCAP-SMD_BD8.0-L8.3-W8.3-FDSOLm_1__CAP-SMD_BD8.0-L8.3-W8.3-FDCAP-SMD_BD8.0-L8.3-W8.3-FDCFMU_1_geom" type="mesh" mesh="base-link_1__board_1__C1CAP-SMD_BD8.0-L8.3-W8.3-FDCAP-SMD_BD8.0-L8.3-W8.3-FDSOLm_1__CAP-SMD_BD8.0-L8.3-W8.3-FDCAP-SMD_BD8.0-L8.3-W8.3-FDCFMU_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="0.00408204146" pos="-6.24998788e-05 2.85417614e-09 0.00482759091" fullinertia="5.26296326e-08 5.26846824e-08 3.45921289e-08 2.89878459e-14 -9.14861346e-10 4.59519543e-14" />
+            </body>
+            <body name="base-link_1__board_1__D1SMA_L4.4-W2.8-LS5.4-RDSMA_L4.4-W2.8-LS5.4-RDAW61_1__SMA_L4.4-W2.8-LS5.4-RDSMA_L4.4-W2.8-LS5.4-RDIMUB_1" pos="-0.025280157 -0.00405096495 -0.0354529733" quat="0.707106781 -1.25847917e-16 -0.707106781 -9.0039796e-17">
+                <geom name="base-link_1__board_1__D1SMA_L4.4-W2.8-LS5.4-RDSMA_L4.4-W2.8-LS5.4-RDAW61_1__SMA_L4.4-W2.8-LS5.4-RDSMA_L4.4-W2.8-LS5.4-RDIMUB_1_geom" type="mesh" mesh="base-link_1__board_1__D1SMA_L4.4-W2.8-LS5.4-RDSMA_L4.4-W2.8-LS5.4-RDAW61_1__SMA_L4.4-W2.8-LS5.4-RDSMA_L4.4-W2.8-LS5.4-RDIMUB_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="0.000175241343" pos="3.8658935e-08 -3.5583946e-09 0.000979688639" fullinertia="1.42295203e-10 3.63137021e-10 3.92793635e-10 2.32913009e-16 -5.80428777e-15 3.46547503e-16" />
+            </body>
+            <body name="base-link_1__board_1__C3C0805C0805_L2.0-W1.3-H1.3U7gD_1__C0805C0805_L2.0-W1.3-H1.3OWKi_1" pos="-0.0258301569 -0.00735295885 -0.0414219853" quat="0.707106781 -1.25847917e-16 -0.707106781 -9.0039796e-17">
+                <geom name="base-link_1__board_1__C3C0805C0805_L2.0-W1.3-H1.3U7gD_1__C0805C0805_L2.0-W1.3-H1.3OWKi_1_geom" type="mesh" mesh="base-link_1__board_1__C3C0805C0805_L2.0-W1.3-H1.3U7gD_1__C0805C0805_L2.0-W1.3-H1.3OWKi_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="2.56050822e-05" pos="5.28506888e-09 6.26789343e-08 -5.97830014e-09" fullinertia="6.95067799e-12 1.21833932e-11 1.21845497e-11 -8.05571138e-17 4.47614105e-17 5.04992428e-16" />
+            </body>
+            <body name="base-link_1__board_1__C4C0805C0805_L2.0-W1.3-H1.3WK3m_1__C0805C0805_L2.0-W1.3-H1.3OWKi_2" pos="-0.0258301569 -0.00532095479 -0.0414219853" quat="0.707106781 -1.25847917e-16 -0.707106781 -9.0039796e-17">
+                <geom name="base-link_1__board_1__C4C0805C0805_L2.0-W1.3-H1.3WK3m_1__C0805C0805_L2.0-W1.3-H1.3OWKi_2_geom" type="mesh" mesh="base-link_1__board_1__C4C0805C0805_L2.0-W1.3-H1.3WK3m_1__C0805C0805_L2.0-W1.3-H1.3OWKi_2" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="2.56050822e-05" pos="5.28506888e-09 6.26789343e-08 -5.97830014e-09" fullinertia="6.95067799e-12 1.21833932e-11 1.21845497e-11 -8.05571138e-17 4.47614105e-17 5.04992428e-16" />
+            </body>
+            <body name="base-link_1__board_1__C7C0805C0805_L2.0-W1.3-H1.3O0Zw_1__C0805C0805_L2.0-W1.3-H1.3OWKi_3" pos="-0.0258301569 -0.00938496292 -0.0327351679" quat="0.707106781 -1.25847917e-16 -0.707106781 -9.0039796e-17">
+                <geom name="base-link_1__board_1__C7C0805C0805_L2.0-W1.3-H1.3O0Zw_1__C0805C0805_L2.0-W1.3-H1.3OWKi_3_geom" type="mesh" mesh="base-link_1__board_1__C7C0805C0805_L2.0-W1.3-H1.3O0Zw_1__C0805C0805_L2.0-W1.3-H1.3OWKi_3" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="2.56050822e-05" pos="5.28506888e-09 6.26789343e-08 -5.97830014e-09" fullinertia="6.95067799e-12 1.21833932e-11 1.21845497e-11 -8.05571138e-17 4.47614105e-17 5.04992428e-16" />
+            </body>
+            <body name="base-link_1__board_1__C8C0805C0805_L2.0-W1.3-H1.3UAfS_1__C0805C0805_L2.0-W1.3-H1.3OWKi_4" pos="-0.0258301569 -0.0116709675 -0.0327351679" quat="0.707106781 -1.25847917e-16 -0.707106781 -9.0039796e-17">
+                <geom name="base-link_1__board_1__C8C0805C0805_L2.0-W1.3-H1.3UAfS_1__C0805C0805_L2.0-W1.3-H1.3OWKi_4_geom" type="mesh" mesh="base-link_1__board_1__C8C0805C0805_L2.0-W1.3-H1.3UAfS_1__C0805C0805_L2.0-W1.3-H1.3OWKi_4" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="2.56050822e-05" pos="5.28506888e-09 6.26789343e-08 -5.97830014e-09" fullinertia="6.95067799e-12 1.21833932e-11 1.21845497e-11 -8.05571138e-17 4.47614105e-17 5.04992428e-16" />
+            </body>
+            <body name="base-link_1__board_1__C9C0805C0805_L2.0-W1.3-H1.3EYDT_1__C0805C0805_L2.0-W1.3-H1.3OWKi_5" pos="-0.0258301569 0.00585506756 -0.0294839614" quat="0.707106781 -1.25847917e-16 -0.707106781 -9.0039796e-17">
+                <geom name="base-link_1__board_1__C9C0805C0805_L2.0-W1.3-H1.3EYDT_1__C0805C0805_L2.0-W1.3-H1.3OWKi_5_geom" type="mesh" mesh="base-link_1__board_1__C9C0805C0805_L2.0-W1.3-H1.3EYDT_1__C0805C0805_L2.0-W1.3-H1.3OWKi_5" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="2.56050822e-05" pos="5.28506888e-09 6.26789343e-08 -5.97830014e-09" fullinertia="6.95067799e-12 1.21833932e-11 1.21845497e-11 -8.05571138e-17 4.47614105e-17 5.04992428e-16" />
+            </body>
+            <body name="base-link_1__board_1__C10C0805C0805_L2.0-W1.3-H1.3BTXy_1__C0805C0805_L2.0-W1.3-H1.3OWKi_6" pos="-0.0258301569 -0.00539715494 -0.0277059578" quat="0.707106781 -1.25847917e-16 -0.707106781 -9.0039796e-17">
+                <geom name="base-link_1__board_1__C10C0805C0805_L2.0-W1.3-H1.3BTXy_1__C0805C0805_L2.0-W1.3-H1.3OWKi_6_geom" type="mesh" mesh="base-link_1__board_1__C10C0805C0805_L2.0-W1.3-H1.3BTXy_1__C0805C0805_L2.0-W1.3-H1.3OWKi_6" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="2.56050822e-05" pos="5.28506888e-09 6.26789343e-08 -5.97830014e-09" fullinertia="6.95067799e-12 1.21833932e-11 1.21845497e-11 -8.05571138e-17 4.47614105e-17 5.04992428e-16" />
+            </body>
+            <body name="base-link_1__board_1__C14C0805C0805_L2.0-W1.3-H1.3IG07_1__C0805C0805_L2.0-W1.3-H1.3OWKi_7" pos="-0.0258301569 0.0155070742 -0.00408392329" quat="-0.5 0.5 0.5 -0.5">
+                <geom name="base-link_1__board_1__C14C0805C0805_L2.0-W1.3-H1.3IG07_1__C0805C0805_L2.0-W1.3-H1.3OWKi_7_geom" type="mesh" mesh="base-link_1__board_1__C14C0805C0805_L2.0-W1.3-H1.3IG07_1__C0805C0805_L2.0-W1.3-H1.3OWKi_7" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="2.56050822e-05" pos="5.28506888e-09 6.26789343e-08 -5.97830014e-09" fullinertia="6.95067799e-12 1.21833932e-11 1.21845497e-11 -8.05571138e-17 4.47614105e-17 5.04992428e-16" />
+            </body>
+            <body name="base-link_1__board_1__D4SOD-323_L1.7-W1.3-LS2.6-RD-1SOD-323_L1.7-W1.3-LS2.6-RD-1Luf5_1__SOD-323_L1.7-W1.3-LS2.6-RD-1SOD-323_L1.7-W1.3-LS2.6-RD-1noq0_1" pos="-0.025730157 0.0195710823 -0.0106879238" quat="0.707106781 -1.25847917e-16 -0.707106781 -9.0039796e-17">
+                <geom name="base-link_1__board_1__D4SOD-323_L1.7-W1.3-LS2.6-RD-1SOD-323_L1.7-W1.3-LS2.6-RD-1Luf5_1__SOD-323_L1.7-W1.3-LS2.6-RD-1SOD-323_L1.7-W1.3-LS2.6-RD-1noq0_1_geom" type="mesh" mesh="base-link_1__board_1__D4SOD-323_L1.7-W1.3-LS2.6-RD-1SOD-323_L1.7-W1.3-LS2.6-RD-1Luf5_1__SOD-323_L1.7-W1.3-LS2.6-RD-1SOD-323_L1.7-W1.3-LS2.6-RD-1noq0_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="1.61989756e-05" pos="6.29422209e-08 9.38129471e-09 -8.14932721e-06" fullinertia="3.22178305e-12 5.46752757e-12 6.0553297e-12 -9.18700011e-18 -5.13591419e-16 -3.6102596e-17" />
+            </body>
+            <body name="base-link_1__board_1__D2SOD-123_L2.7-W1.6-LS3.7-RD-1SOD-123_L2.7-W1.6-LS3.7-RD-1fiLl_1__SOD-123_L2.7-W1.6-LS3.7-RD-1SOD-123_L2.7-W1.6-LS3.7-RD-1q0wW_1" pos="-0.025780157 -0.0140331849 -0.0344369713" quat="0.707106781 -1.25847917e-16 -0.707106781 -9.0039796e-17">
+                <geom name="base-link_1__board_1__D2SOD-123_L2.7-W1.6-LS3.7-RD-1SOD-123_L2.7-W1.6-LS3.7-RD-1fiLl_1__SOD-123_L2.7-W1.6-LS3.7-RD-1SOD-123_L2.7-W1.6-LS3.7-RD-1q0wW_1_geom" type="mesh" mesh="base-link_1__board_1__D2SOD-123_L2.7-W1.6-LS3.7-RD-1SOD-123_L2.7-W1.6-LS3.7-RD-1fiLl_1__SOD-123_L2.7-W1.6-LS3.7-RD-1SOD-123_L2.7-W1.6-LS3.7-RD-1q0wW_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="4.86993598e-05" pos="9.25064009e-08 9.27559253e-09 0.000152595746" fullinertia="1.76955186e-11 4.10364408e-11 4.41284943e-11 -3.10856648e-17 -3.10287034e-15 -1.10435478e-16" />
+            </body>
+            <body name="base-link_1__board_1__D3SOD-123_L2.7-W1.6-LS3.7-RD-1SOD-123_L2.7-W1.6-LS3.7-RD-1csyT_1__SOD-123_L2.7-W1.6-LS3.7-RD-1SOD-123_L2.7-W1.6-LS3.7-RD-1q0wW_2" pos="-0.025780157 0.00801405918 -0.0277059578" quat="0.707106781 -1.25847917e-16 -0.707106781 -9.0039796e-17">
+                <geom name="base-link_1__board_1__D3SOD-123_L2.7-W1.6-LS3.7-RD-1SOD-123_L2.7-W1.6-LS3.7-RD-1csyT_1__SOD-123_L2.7-W1.6-LS3.7-RD-1SOD-123_L2.7-W1.6-LS3.7-RD-1q0wW_2_geom" type="mesh" mesh="base-link_1__board_1__D3SOD-123_L2.7-W1.6-LS3.7-RD-1SOD-123_L2.7-W1.6-LS3.7-RD-1csyT_1__SOD-123_L2.7-W1.6-LS3.7-RD-1SOD-123_L2.7-W1.6-LS3.7-RD-1q0wW_2" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="4.86993598e-05" pos="9.25064009e-08 9.27559253e-09 0.000152595746" fullinertia="1.76955186e-11 4.10364408e-11 4.41284943e-11 -3.10856648e-17 -3.10287034e-15 -1.10435478e-16" />
+            </body>
+            <body name="base-link_1__board_1__LED1LED-SMD_L1.6-W0.8-R-RDLED0603_L1.6-W0.8-H0.6r1A1_1__LED-SMD_L1.6-W0.8-R-RDLED0603_L1.6-W0.8-H0.6lx1t_1" pos="-0.025190157 -0.0140719962 -0.00205190653" quat="-0.5 0.5 0.5 -0.5">
+                <geom name="base-link_1__board_1__LED1LED-SMD_L1.6-W0.8-R-RDLED0603_L1.6-W0.8-H0.6r1A1_1__LED-SMD_L1.6-W0.8-R-RDLED0603_L1.6-W0.8-H0.6lx1t_1_geom" type="mesh" mesh="base-link_1__board_1__LED1LED-SMD_L1.6-W0.8-R-RDLED0603_L1.6-W0.8-H0.6r1A1_1__LED-SMD_L1.6-W0.8-R-RDLED0603_L1.6-W0.8-H0.6lx1t_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="6.11038802e-06" pos="-1.62274149e-06 7.95064716e-08 0.000294978269" fullinertia="5.67390768e-13 1.24104426e-12 1.3325189e-12 -1.44955314e-17 1.63815705e-16 7.04403055e-17" />
+            </body>
+            <body name="base-link_1__board_1__LED2LED-SMD_L1.6-W0.8-R-RDLED0603_L1.6-W0.8-H0.6l350_1__LED-SMD_L1.6-W0.8-R-RDLED0603_L1.6-W0.8-H0.6lx1t_2" pos="-0.025190157 -0.0140719962 -1.99024638e-05" quat="-0.5 0.5 0.5 -0.5">
+                <geom name="base-link_1__board_1__LED2LED-SMD_L1.6-W0.8-R-RDLED0603_L1.6-W0.8-H0.6l350_1__LED-SMD_L1.6-W0.8-R-RDLED0603_L1.6-W0.8-H0.6lx1t_2_geom" type="mesh" mesh="base-link_1__board_1__LED2LED-SMD_L1.6-W0.8-R-RDLED0603_L1.6-W0.8-H0.6l350_1__LED-SMD_L1.6-W0.8-R-RDLED0603_L1.6-W0.8-H0.6lx1t_2" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="6.11038802e-06" pos="-1.62274149e-06 7.95064716e-08 0.000294978269" fullinertia="5.67390768e-13 1.24104426e-12 1.3325189e-12 -1.44955314e-17 1.63815705e-16 7.04403055e-17" />
+            </body>
+            <body name="base-link_1__board_1__C2C0402C0402_L1.0-W0.5-H0.5snha_1__C0402C0402_L1.0-W0.5-H0.5Dzko_1" pos="-0.025430157 -0.00697197079 -0.0376119776" quat="-0.5 0.5 0.5 -0.5">
+                <geom name="base-link_1__board_1__C2C0402C0402_L1.0-W0.5-H0.5snha_1__C0402C0402_L1.0-W0.5-H0.5Dzko_1_geom" type="mesh" mesh="base-link_1__board_1__C2C0402C0402_L1.0-W0.5-H0.5snha_1__C0402C0402_L1.0-W0.5-H0.5Dzko_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="1.87830728e-06" pos="1.27866983e-08 3.68165302e-08 1.19600172e-08" fullinertia="7.49058303e-14 1.98296248e-13 1.98322044e-13 -5.59691893e-18 3.2983226e-18 9.19457814e-18" />
+            </body>
+            <body name="base-link_1__board_1__C5C0402C0402_L1.0-W0.5-H0.5wqrG_1__C0402C0402_L1.0-W0.5-H0.5Dzko_2" pos="-0.025430157 -0.00735297155 -0.0387549799" quat="-0.5 0.5 0.5 -0.5">
+                <geom name="base-link_1__board_1__C5C0402C0402_L1.0-W0.5-H0.5wqrG_1__C0402C0402_L1.0-W0.5-H0.5Dzko_2_geom" type="mesh" mesh="base-link_1__board_1__C5C0402C0402_L1.0-W0.5-H0.5wqrG_1__C0402C0402_L1.0-W0.5-H0.5Dzko_2" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="1.87830728e-06" pos="1.27866983e-08 3.68165302e-08 1.19600172e-08" fullinertia="7.49058303e-14 1.98296248e-13 1.98322044e-13 -5.59691893e-18 3.2983226e-18 9.19457814e-18" />
+            </body>
+            <body name="base-link_1__board_1__C6C0402C0402_L1.0-W0.5-H0.5bcxM_1__C0402C0402_L1.0-W0.5-H0.5Dzko_3" pos="-0.025430157 -0.0128139825 -0.0414219853" quat="0.707106781 -1.25847917e-16 -0.707106781 -9.0039796e-17">
+                <geom name="base-link_1__board_1__C6C0402C0402_L1.0-W0.5-H0.5bcxM_1__C0402C0402_L1.0-W0.5-H0.5Dzko_3_geom" type="mesh" mesh="base-link_1__board_1__C6C0402C0402_L1.0-W0.5-H0.5bcxM_1__C0402C0402_L1.0-W0.5-H0.5Dzko_3" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="1.87830728e-06" pos="1.27866983e-08 3.68165302e-08 1.19600172e-08" fullinertia="7.49058303e-14 1.98296248e-13 1.98322044e-13 -5.59691893e-18 3.2983226e-18 9.19457814e-18" />
+            </body>
+            <body name="base-link_1__board_1__C11C0402C0402_L1.0-W0.5-H0.5cYVy_1__C0402C0402_L1.0-W0.5-H0.5Dzko_4" pos="-0.025430157 -0.00532096749 -0.0250389525" quat="-0.5 0.5 0.5 -0.5">
+                <geom name="base-link_1__board_1__C11C0402C0402_L1.0-W0.5-H0.5cYVy_1__C0402C0402_L1.0-W0.5-H0.5Dzko_4_geom" type="mesh" mesh="base-link_1__board_1__C11C0402C0402_L1.0-W0.5-H0.5cYVy_1__C0402C0402_L1.0-W0.5-H0.5Dzko_4" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="1.87830728e-06" pos="1.27866983e-08 3.68165302e-08 1.19600172e-08" fullinertia="7.49058303e-14 1.98296248e-13 1.98322044e-13 -5.59691893e-18 3.2983226e-18 9.19457814e-18" />
+            </body>
+            <body name="base-link_1__board_1__C12C0402C0402_L1.0-W0.5-H0.5YMaz_1__C0402C0402_L1.0-W0.5-H0.5Dzko_5" pos="-0.025430157 -0.0101469771 -0.00687791618" quat="-0.5 -0.5 0.5 0.5">
+                <geom name="base-link_1__board_1__C12C0402C0402_L1.0-W0.5-H0.5YMaz_1__C0402C0402_L1.0-W0.5-H0.5Dzko_5_geom" type="mesh" mesh="base-link_1__board_1__C12C0402C0402_L1.0-W0.5-H0.5YMaz_1__C0402C0402_L1.0-W0.5-H0.5Dzko_5" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="1.87830728e-06" pos="1.27866983e-08 3.68165302e-08 1.19600172e-08" fullinertia="7.49058303e-14 1.98296248e-13 1.98322044e-13 -5.59691893e-18 3.2983226e-18 9.19457814e-18" />
+            </body>
+            <body name="base-link_1__board_1__C13C0402C0402_L1.0-W0.5-H0.5bLMS_1__C0402C0402_L1.0-W0.5-H0.5Dzko_6" pos="-0.025430157 0.011443066 -0.0254199533" quat="-0.5 0.5 0.5 -0.5">
+                <geom name="base-link_1__board_1__C13C0402C0402_L1.0-W0.5-H0.5bLMS_1__C0402C0402_L1.0-W0.5-H0.5Dzko_6_geom" type="mesh" mesh="base-link_1__board_1__C13C0402C0402_L1.0-W0.5-H0.5bLMS_1__C0402C0402_L1.0-W0.5-H0.5Dzko_6" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="1.87830728e-06" pos="1.27866983e-08 3.68165302e-08 1.19600172e-08" fullinertia="7.49058303e-14 1.98296248e-13 1.98322044e-13 -5.59691893e-18 3.2983226e-18 9.19457814e-18" />
+            </body>
+            <body name="base-link_1__board_1__C15C0402C0402_L1.0-W0.5-H0.563xF_1__C0402C0402_L1.0-W0.5-H0.5Dzko_7" pos="-0.025430157 0.0124590681 -0.00560791364" quat="-0.5 0.5 0.5 -0.5">
+                <geom name="base-link_1__board_1__C15C0402C0402_L1.0-W0.5-H0.563xF_1__C0402C0402_L1.0-W0.5-H0.5Dzko_7_geom" type="mesh" mesh="base-link_1__board_1__C15C0402C0402_L1.0-W0.5-H0.563xF_1__C0402C0402_L1.0-W0.5-H0.5Dzko_7" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="1.87830728e-06" pos="1.27866983e-08 3.68165302e-08 1.19600172e-08" fullinertia="7.49058303e-14 1.98296248e-13 1.98322044e-13 -5.59691893e-18 3.2983226e-18 9.19457814e-18" />
+            </body>
+            <body name="base-link_1__board_1__C16C0402C0402_L1.0-W0.5-H0.5SwEv_1__C0402C0402_L1.0-W0.5-H0.5Dzko_8" pos="-0.025430157 0.0119510671 -0.00687791618" quat="-0.5 0.5 0.5 -0.5">
+                <geom name="base-link_1__board_1__C16C0402C0402_L1.0-W0.5-H0.5SwEv_1__C0402C0402_L1.0-W0.5-H0.5Dzko_8_geom" type="mesh" mesh="base-link_1__board_1__C16C0402C0402_L1.0-W0.5-H0.5SwEv_1__C0402C0402_L1.0-W0.5-H0.5Dzko_8" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="1.87830728e-06" pos="1.27866983e-08 3.68165302e-08 1.19600172e-08" fullinertia="7.49058303e-14 1.98296248e-13 1.98322044e-13 -5.59691893e-18 3.2983226e-18 9.19457814e-18" />
+            </body>
+            <body name="base-link_1__board_1__C17C0402C0402_L1.0-W0.5-H0.5sU8I_1__C0402C0402_L1.0-W0.5-H0.5Dzko_9" pos="-0.025430157 -0.0119249807 -0.0108911242" quat="0.707106781 -1.25847917e-16 -0.707106781 -9.0039796e-17">
+                <geom name="base-link_1__board_1__C17C0402C0402_L1.0-W0.5-H0.5sU8I_1__C0402C0402_L1.0-W0.5-H0.5Dzko_9_geom" type="mesh" mesh="base-link_1__board_1__C17C0402C0402_L1.0-W0.5-H0.5sU8I_1__C0402C0402_L1.0-W0.5-H0.5Dzko_9" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="1.87830728e-06" pos="1.27866983e-08 3.68165302e-08 1.19600172e-08" fullinertia="7.49058303e-14 1.98296248e-13 1.98322044e-13 -5.59691893e-18 3.2983226e-18 9.19457814e-18" />
+            </body>
+            <body name="base-link_1__board_1__C18C0402C0402_L1.0-W0.5-H0.5zEbC_1__C0402C0402_L1.0-W0.5-H0.5Dzko_10" pos="-0.025430157 -0.0131949832 -0.0108911242" quat="0.707106781 -1.25847917e-16 -0.707106781 -9.0039796e-17">
+                <geom name="base-link_1__board_1__C18C0402C0402_L1.0-W0.5-H0.5zEbC_1__C0402C0402_L1.0-W0.5-H0.5Dzko_10_geom" type="mesh" mesh="base-link_1__board_1__C18C0402C0402_L1.0-W0.5-H0.5zEbC_1__C0402C0402_L1.0-W0.5-H0.5Dzko_10" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="1.87830728e-06" pos="1.27866983e-08 3.68165302e-08 1.19600172e-08" fullinertia="7.49058303e-14 1.98296248e-13 1.98322044e-13 -5.59691893e-18 3.2983226e-18 9.19457814e-18" />
+            </body>
+            <body name="base-link_1__board_1__C19C0402C0402_L1.0-W0.5-H0.5c8MT_1__C0402C0402_L1.0-W0.5-H0.5Dzko_11" pos="-0.025430157 -0.013575984 -0.0134819294" quat="0.707106781 -1.25847917e-16 -0.707106781 -9.0039796e-17">
+                <geom name="base-link_1__board_1__C19C0402C0402_L1.0-W0.5-H0.5c8MT_1__C0402C0402_L1.0-W0.5-H0.5Dzko_11_geom" type="mesh" mesh="base-link_1__board_1__C19C0402C0402_L1.0-W0.5-H0.5c8MT_1__C0402C0402_L1.0-W0.5-H0.5Dzko_11" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="1.87830728e-06" pos="1.27866983e-08 3.68165302e-08 1.19600172e-08" fullinertia="7.49058303e-14 1.98296248e-13 1.98322044e-13 -5.59691893e-18 3.2983226e-18 9.19457814e-18" />
+            </body>
+            <body name="base-link_1__board_1__C20C0402C0402_L1.0-W0.5-H0.5zn8D_1__C0402C0402_L1.0-W0.5-H0.5Dzko_12" pos="-0.025430157 0.0165230762 -0.00611591466" quat="-0.5 0.5 0.5 -0.5">
+                <geom name="base-link_1__board_1__C20C0402C0402_L1.0-W0.5-H0.5zn8D_1__C0402C0402_L1.0-W0.5-H0.5Dzko_12_geom" type="mesh" mesh="base-link_1__board_1__C20C0402C0402_L1.0-W0.5-H0.5zn8D_1__C0402C0402_L1.0-W0.5-H0.5Dzko_12" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="1.87830728e-06" pos="1.27866983e-08 3.68165302e-08 1.19600172e-08" fullinertia="7.49058303e-14 1.98296248e-13 1.98322044e-13 -5.59691893e-18 3.2983226e-18 9.19457814e-18" />
+            </body>
+            <body name="base-link_1__board_1__C21C0402C0402_L1.0-W0.5-H0.5GCbF_1__C0402C0402_L1.0-W0.5-H0.5Dzko_13" pos="-0.025430157 0.0149990732 -0.0131009286" quat="-0.5 -0.5 0.5 0.5">
+                <geom name="base-link_1__board_1__C21C0402C0402_L1.0-W0.5-H0.5GCbF_1__C0402C0402_L1.0-W0.5-H0.5Dzko_13_geom" type="mesh" mesh="base-link_1__board_1__C21C0402C0402_L1.0-W0.5-H0.5GCbF_1__C0402C0402_L1.0-W0.5-H0.5Dzko_13" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="1.87830728e-06" pos="1.27866983e-08 3.68165302e-08 1.19600172e-08" fullinertia="7.49058303e-14 1.98296248e-13 1.98322044e-13 -5.59691893e-18 3.2983226e-18 9.19457814e-18" />
+            </body>
+            <body name="base-link_1__board_1__C22C0402C0402_L1.0-W0.5-H0.5bPQV_1__C0402C0402_L1.0-W0.5-H0.5Dzko_14" pos="-0.025430157 0.0127130686 -0.0144979314" quat="-0.5 0.5 0.5 -0.5">
+                <geom name="base-link_1__board_1__C22C0402C0402_L1.0-W0.5-H0.5bPQV_1__C0402C0402_L1.0-W0.5-H0.5Dzko_14_geom" type="mesh" mesh="base-link_1__board_1__C22C0402C0402_L1.0-W0.5-H0.5bPQV_1__C0402C0402_L1.0-W0.5-H0.5Dzko_14" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="1.87830728e-06" pos="1.27866983e-08 3.68165302e-08 1.19600172e-08" fullinertia="7.49058303e-14 1.98296248e-13 1.98322044e-13 -5.59691893e-18 3.2983226e-18 9.19457814e-18" />
+            </body>
+            <body name="base-link_1__board_1__U1WIRELM-SMD_ESP32-S3-WROOM-1WIRELM-SMD_ESP32-S3-WROOM-1GikR_1__WIRELM-SMD_ESP32-S3-WROOM-1WIRELM-SMD_ESP32-S3-WROOM-1Pj5R_1" pos="-0.025190157 0.00128304572 -0.0108220439" quat="-0.5 -0.5 0.5 0.5">
+                <geom name="base-link_1__board_1__U1WIRELM-SMD_ESP32-S3-WROOM-1WIRELM-SMD_ESP32-S3-WROOM-1GikR_1__WIRELM-SMD_ESP32-S3-WROOM-1WIRELM-SMD_ESP32-S3-WROOM-1Pj5R_1_geom" type="mesh" mesh="base-link_1__board_1__U1WIRELM-SMD_ESP32-S3-WROOM-1WIRELM-SMD_ESP32-S3-WROOM-1GikR_1__WIRELM-SMD_ESP32-S3-WROOM-1WIRELM-SMD_ESP32-S3-WROOM-1Pj5R_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="0.00786910225" pos="-2.44225004e-08 -0.00182134963 0.00138694813" fullinertia="3.06349241e-07 1.86925105e-07 4.79829525e-07 -8.74196509e-12 -6.29393646e-13 8.36012884e-09" />
+            </body>
+            <body name="base-link_1__board_1__SW1SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.56CSr_1__SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5nDn7_1" pos="-0.025230157 -0.01154448 -0.0271979568" quat="0.707106781 -1.25847917e-16 -0.707106781 -9.0039796e-17">
+                <geom name="base-link_1__board_1__SW1SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.56CSr_1__SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5nDn7_1_geom" type="mesh" mesh="base-link_1__board_1__SW1SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.56CSr_1__SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5nDn7_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="0.00019306869" pos="2.80040997e-09 2.41290778e-08 0.000541652092" fullinertia="3.43346387e-10 3.58136772e-10 6.54021407e-10 -1.39456408e-15 7.97484553e-17 7.53591875e-16" />
+            </body>
+            <body name="base-link_1__board_1__SW2SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5UIZH_1__SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5nDn7_2" pos="-0.025230157 -0.01154448 -0.0198319421" quat="0.707106781 -1.25847917e-16 -0.707106781 -9.0039796e-17">
+                <geom name="base-link_1__board_1__SW2SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5UIZH_1__SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5nDn7_2_geom" type="mesh" mesh="base-link_1__board_1__SW2SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5UIZH_1__SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5nDn7_2" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="0.00019306869" pos="2.80040997e-09 2.41290778e-08 0.000541652092" fullinertia="3.43346387e-10 3.58136772e-10 6.54021407e-10 -1.39456408e-15 7.97484553e-17 7.53591875e-16" />
+            </body>
+            <body name="base-link_1__board_1__J1CONN-TH_XT30PW-MCONN-TH_XT30PW-MulCc_1__CONN-TH_XT30PW-MCONN-TH_XT30PW-Mq22F_1" pos="-0.0251801569 0.0169550992 -0.0368498491" quat="-1.48918263e-16 0.707106781 -8.65956056e-17 -0.707106781">
+                <geom name="base-link_1__board_1__J1CONN-TH_XT30PW-MCONN-TH_XT30PW-MulCc_1__CONN-TH_XT30PW-MCONN-TH_XT30PW-Mq22F_1_geom" type="mesh" mesh="base-link_1__board_1__J1CONN-TH_XT30PW-MCONN-TH_XT30PW-MulCc_1__CONN-TH_XT30PW-MCONN-TH_XT30PW-Mq22F_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="0.00246173808" pos="-0.000107518086 0.00171612653 0.00227887623" fullinertia="3.29640625e-08 3.2717947e-08 5.3521824e-08 -7.46471506e-10 6.39409328e-11 1.52612008e-09" />
+            </body>
+            <body name="base-link_1__board_1__U3VSSOP-8_L2.3-W2.0-P0.50-LS3.1-BRVSSOP-8_L2.3-W2.0-P0.50-LS3.1-BLPSc3_1__VSSOP-8_L2.3-W2.0-P0.50-LS3.1-BRVSSOP-8_L2.3-W2.0-P0.50-LS3.1-BLauID_1" pos="-0.025715157 0.0165230762 -0.0106879238" quat="-0.5 0.5 0.5 -0.5">
+                <geom name="base-link_1__board_1__U3VSSOP-8_L2.3-W2.0-P0.50-LS3.1-BRVSSOP-8_L2.3-W2.0-P0.50-LS3.1-BLPSc3_1__VSSOP-8_L2.3-W2.0-P0.50-LS3.1-BRVSSOP-8_L2.3-W2.0-P0.50-LS3.1-BLauID_1_geom" type="mesh" mesh="base-link_1__board_1__U3VSSOP-8_L2.3-W2.0-P0.50-LS3.1-BRVSSOP-8_L2.3-W2.0-P0.50-LS3.1-BLPSc3_1__VSSOP-8_L2.3-W2.0-P0.50-LS3.1-BRVSSOP-8_L2.3-W2.0-P0.50-LS3.1-BLauID_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="2.88048039e-05" pos="1.08531874e-07 1.46544551e-07 -8.76131025e-05" fullinertia="1.54484061e-11 1.06298002e-11 2.30678604e-11 2.65899899e-15 -1.15362106e-15 -1.56723428e-15" />
+            </body>
+            <body name="base-link_1__board_1__U5SOT-223-3_L6.5-W3.4-P2.30-LS7.0-BRSOT-223-4P_L6.5-W3.5-H1.6-LS7.0-P2.30fbMG_1__SOT-223-3_L6.5-W3.4-P2.30-LS7.0-BRSOT-223-4P_L6.5-W3.5-H1.6-LS7.0-P2.306g4I_1" pos="-0.025229551 -0.000340995428 -0.0277059451" quat="-0.5 -0.5 0.5 0.5">
+                <geom name="base-link_1__board_1__U5SOT-223-3_L6.5-W3.4-P2.30-LS7.0-BRSOT-223-4P_L6.5-W3.5-H1.6-LS7.0-P2.30fbMG_1__SOT-223-3_L6.5-W3.4-P2.30-LS7.0-BRSOT-223-4P_L6.5-W3.5-H1.6-LS7.0-P2.306g4I_1_geom" type="mesh" mesh="base-link_1__board_1__U5SOT-223-3_L6.5-W3.4-P2.30-LS7.0-BRSOT-223-4P_L6.5-W3.5-H1.6-LS7.0-P2.30fbMG_1__SOT-223-3_L6.5-W3.4-P2.30-LS7.0-BRSOT-223-4P_L6.5-W3.5-H1.6-LS7.0-P2.306g4I_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="0.000300310728" pos="3.19300334e-05 -1.78218356e-07 0.0008664406" fullinertia="1.05574093e-09 5.1361549e-10 1.44325131e-09 -6.43073062e-14 3.99569477e-12 4.27446757e-14" />
+            </body>
+            <body name="base-link_1__board_1__U4SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BRSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95RDWx_1__SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BRSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95ruIB_1" pos="-0.025229096 -0.0101470533 -0.0414219599" quat="-1.48918263e-16 0.707106781 -8.65956056e-17 -0.707106781">
+                <geom name="base-link_1__board_1__U4SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BRSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95RDWx_1__SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BRSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95ruIB_1_geom" type="mesh" mesh="base-link_1__board_1__U4SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BRSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95RDWx_1__SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BRSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95ruIB_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="5.58374642e-05" pos="1.27288895e-07 -3.54276845e-07 0.000815758864" fullinertia="4.75464314e-11 2.55548083e-11 5.27176707e-11 -6.77048951e-15 -5.1887213e-15 1.44860438e-14" />
+            </body>
+            <body name="base-link_1__board_1__U6SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BLSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95lcqN_1__SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BLSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95ruIB_1" pos="-0.0252287492 0.0109350777 -0.0277059451" quat="-0.5 0.5 0.5 -0.5">
+                <geom name="base-link_1__board_1__U6SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BLSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95lcqN_1__SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BLSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95ruIB_1_geom" type="mesh" mesh="base-link_1__board_1__U6SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BLSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95lcqN_1__SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BLSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95ruIB_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="5.46582557e-05" pos="1.26386252e-07 -3.51764699e-07 0.000809975278" fullinertia="4.58846825e-11 2.46616547e-11 5.0875181e-11 -6.53376831e-15 -5.00736816e-15 1.3979742e-14" />
+            </body>
+            <body name="base-link_1__board_1__U7SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BLSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95RIyB_1__SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BLSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95ruIB_2" pos="-0.0252287492 0.0193678946 -0.0144979187" quat="-0.5 0.5 0.5 -0.5">
+                <geom name="base-link_1__board_1__U7SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BLSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95RIyB_1__SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BLSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95ruIB_2_geom" type="mesh" mesh="base-link_1__board_1__U7SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BLSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95RIyB_1__SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BLSOT-23-6_L2.9-W1.6-H1.5-LS2.8-P0.95ruIB_2" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="5.46582557e-05" pos="1.26386252e-07 -3.51764699e-07 0.000809975278" fullinertia="4.58846825e-11 2.46616547e-11 5.0875181e-11 -6.53376831e-15 -5.00736816e-15 1.3979742e-14" />
+            </body>
+            <body name="base-link_1__board_1__L1IND-SMD_L4.0-W4.0IND-SMD_L4.0-W4.0-H1.9cYa2_1__IND-SMD_L4.0-W4.0IND-SMD_L4.0-W4.0-H1.9jcwz_1" pos="-0.025180157 -0.0107819784 -0.0371039267" quat="-0.5 0.5 0.5 -0.5">
+                <geom name="base-link_1__board_1__L1IND-SMD_L4.0-W4.0IND-SMD_L4.0-W4.0-H1.9cYa2_1__IND-SMD_L4.0-W4.0IND-SMD_L4.0-W4.0-H1.9jcwz_1_geom" type="mesh" mesh="base-link_1__board_1__L1IND-SMD_L4.0-W4.0IND-SMD_L4.0-W4.0-H1.9cYa2_1__IND-SMD_L4.0-W4.0IND-SMD_L4.0-W4.0-H1.9jcwz_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="0.000187202197" pos="-6.33626574e-10 1.7092124e-06 0.000945905196" fullinertia="2.57447581e-10 2.59268914e-10 3.90274585e-10 1.13968337e-15 -5.13799439e-17 1.67925616e-13" />
+            </body>
+            <body name="base-link_1__board_1__U2LGA-14_L3.0-W2.5-P0.50-BRLGA-14_L3.0-W2.5-P0.50-BRihkW_1__LGA-14_L3.0-W2.5-P0.50-BRLGA-14_L3.0-W2.5-P0.50-BRABJK_1" pos="-0.025390157 -0.0111630808 -0.013481904" quat="0.707106781 -1.25847917e-16 -0.707106781 -9.0039796e-17">
+                <geom name="base-link_1__board_1__U2LGA-14_L3.0-W2.5-P0.50-BRLGA-14_L3.0-W2.5-P0.50-BRihkW_1__LGA-14_L3.0-W2.5-P0.50-BRLGA-14_L3.0-W2.5-P0.50-BRABJK_1_geom" type="mesh" mesh="base-link_1__board_1__U2LGA-14_L3.0-W2.5-P0.50-BRLGA-14_L3.0-W2.5-P0.50-BRihkW_1__LGA-14_L3.0-W2.5-P0.50-BRLGA-14_L3.0-W2.5-P0.50-BRABJK_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="5.07616811e-05" pos="2.58193894e-08 -2.39661018e-08 0.000228888232" fullinertia="2.95868949e-11 4.12300874e-11 6.45267868e-11 -5.77340259e-16 -2.13367208e-16 2.42606425e-16" />
+            </body>
+            <body name="base-link_1__board_1__J2USB-C_SMD-TYPE-C-31-M-12_1USB-C_SMD-TYPE-C-31-M-12_1ZV2B_1__USB-C_SMD-TYPE-C-31-M-12_1USB-C_SMD-TYPE-C-31-M-12_1U5Sb_1" pos="-0.0251801443 0.0190746765 -0.0213559451" quat="0.707106781 -1.25847917e-16 -0.707106781 -9.0039796e-17">
+                <geom name="base-link_1__board_1__J2USB-C_SMD-TYPE-C-31-M-12_1USB-C_SMD-TYPE-C-31-M-12_1ZV2B_1__USB-C_SMD-TYPE-C-31-M-12_1USB-C_SMD-TYPE-C-31-M-12_1U5Sb_1_geom" type="mesh" mesh="base-link_1__board_1__J2USB-C_SMD-TYPE-C-31-M-12_1USB-C_SMD-TYPE-C-31-M-12_1ZV2B_1__USB-C_SMD-TYPE-C-31-M-12_1USB-C_SMD-TYPE-C-31-M-12_1U5Sb_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="0.000987985267" pos="4.31289036e-10 -0.00193607341 0.00163329753" fullinertia="4.58927596e-09 7.31902374e-09 1.01076878e-08 -2.93817881e-15 -3.90776834e-15 -1.43649983e-10" />
+            </body>
+            <body name="base-link_1__board_1__R1R0402R0402_L1.0-W0.5-H0.4amSJ_1__R0402R0402_L1.0-W0.5-H0.4I2eq_1" pos="-0.025180157 -0.0113661796 -0.0439619903" quat="-0.5 0.5 0.5 -0.5">
+                <geom name="base-link_1__board_1__R1R0402R0402_L1.0-W0.5-H0.4amSJ_1__R0402R0402_L1.0-W0.5-H0.4I2eq_1_geom" type="mesh" mesh="base-link_1__board_1__R1R0402R0402_L1.0-W0.5-H0.4amSJ_1__R0402R0402_L1.0-W0.5-H0.4I2eq_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="2.25908616e-06" pos="1.15413458e-09 1.24127455e-08 0.000185497706" fullinertia="6.07474027e-14 2.02729498e-13 2.22359709e-13 -6.53093591e-19 4.40095088e-20 6.45710868e-19" />
+            </body>
+            <body name="base-link_1__board_1__R2R0402R0402_L1.0-W0.5-H0.4C1Tf_1__R0402R0402_L1.0-W0.5-H0.4I2eq_2" pos="-0.025180157 -0.00849597384 -0.0439619903" quat="-0.5 -0.5 0.5 0.5">
+                <geom name="base-link_1__board_1__R2R0402R0402_L1.0-W0.5-H0.4C1Tf_1__R0402R0402_L1.0-W0.5-H0.4I2eq_2_geom" type="mesh" mesh="base-link_1__board_1__R2R0402R0402_L1.0-W0.5-H0.4C1Tf_1__R0402R0402_L1.0-W0.5-H0.4I2eq_2" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="2.25908616e-06" pos="1.15413458e-09 1.24127455e-08 0.000185497706" fullinertia="6.07474027e-14 2.02729498e-13 2.22359709e-13 -6.53093591e-19 4.4009509e-20 6.45710868e-19" />
+            </body>
+            <body name="base-link_1__board_1__R4R0402R0402_L1.0-W0.5-H0.4BA03_1__R0402R0402_L1.0-W0.5-H0.4I2eq_3" pos="-0.025180157 -0.00684497054 -0.0363419751" quat="-0.5 0.5 0.5 -0.5">
+                <geom name="base-link_1__board_1__R4R0402R0402_L1.0-W0.5-H0.4BA03_1__R0402R0402_L1.0-W0.5-H0.4I2eq_3_geom" type="mesh" mesh="base-link_1__board_1__R4R0402R0402_L1.0-W0.5-H0.4BA03_1__R0402R0402_L1.0-W0.5-H0.4I2eq_3" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="2.25908616e-06" pos="1.15413458e-09 1.24127455e-08 0.000185497706" fullinertia="6.07474027e-14 2.02729498e-13 2.22359709e-13 -6.53093591e-19 4.40095089e-20 6.45710868e-19" />
+            </body>
+            <body name="base-link_1__board_1__R5R0402R0402_L1.0-W0.5-H0.4a44N_1__R0402R0402_L1.0-W0.5-H0.4I2eq_4" pos="-0.025180157 -0.00684497054 -0.0350719726" quat="-0.5 -0.5 0.5 0.5">
+                <geom name="base-link_1__board_1__R5R0402R0402_L1.0-W0.5-H0.4a44N_1__R0402R0402_L1.0-W0.5-H0.4I2eq_4_geom" type="mesh" mesh="base-link_1__board_1__R5R0402R0402_L1.0-W0.5-H0.4a44N_1__R0402R0402_L1.0-W0.5-H0.4I2eq_4" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="2.25908616e-06" pos="1.15413458e-09 1.24127455e-08 0.000185497706" fullinertia="6.07474027e-14 2.02729498e-13 2.22359709e-13 -6.53093591e-19 4.4009509e-20 6.45710868e-19" />
+            </body>
+            <body name="base-link_1__board_1__R6R0402R0402_L1.0-W0.5-H0.4JDRu_1__R0402R0402_L1.0-W0.5-H0.4I2eq_5" pos="-0.025180157 0.0124590681 -0.0185619395" quat="0.707106781 -1.25847917e-16 -0.707106781 -9.0039796e-17">
+                <geom name="base-link_1__board_1__R6R0402R0402_L1.0-W0.5-H0.4JDRu_1__R0402R0402_L1.0-W0.5-H0.4I2eq_5_geom" type="mesh" mesh="base-link_1__board_1__R6R0402R0402_L1.0-W0.5-H0.4JDRu_1__R0402R0402_L1.0-W0.5-H0.4I2eq_5" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="2.25908616e-06" pos="1.15413458e-09 1.24127455e-08 0.000185497706" fullinertia="6.07474027e-14 2.02729498e-13 2.22359709e-13 -6.53093591e-19 4.4009509e-20 6.45710868e-19" />
+            </body>
+            <body name="base-link_1__board_1__R7R0402R0402_L1.0-W0.5-H0.4gzxG_1__R0402R0402_L1.0-W0.5-H0.4I2eq_6" pos="-0.025180157 0.0124590681 -0.0240229505" quat="-1.48918263e-16 0.707106781 -8.65956056e-17 -0.707106781">
+                <geom name="base-link_1__board_1__R7R0402R0402_L1.0-W0.5-H0.4gzxG_1__R0402R0402_L1.0-W0.5-H0.4I2eq_6_geom" type="mesh" mesh="base-link_1__board_1__R7R0402R0402_L1.0-W0.5-H0.4gzxG_1__R0402R0402_L1.0-W0.5-H0.4I2eq_6" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="2.25908616e-06" pos="1.15413457e-09 1.24127455e-08 0.000185497706" fullinertia="6.07474027e-14 2.02729498e-13 2.22359709e-13 -6.53093591e-19 4.40095089e-20 6.45710868e-19" />
+            </body>
+            <body name="base-link_1__board_1__R8R0402R0402_L1.0-W0.5-H0.4ZV6t_1__R0402R0402_L1.0-W0.5-H0.4I2eq_7" pos="-0.025180157 0.0119510671 -0.00814791872" quat="-0.5 0.5 0.5 -0.5">
+                <geom name="base-link_1__board_1__R8R0402R0402_L1.0-W0.5-H0.4ZV6t_1__R0402R0402_L1.0-W0.5-H0.4I2eq_7_geom" type="mesh" mesh="base-link_1__board_1__R8R0402R0402_L1.0-W0.5-H0.4ZV6t_1__R0402R0402_L1.0-W0.5-H0.4I2eq_7" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="2.25908616e-06" pos="1.15413458e-09 1.24127455e-08 0.000185497706" fullinertia="6.07474027e-14 2.02729498e-13 2.22359709e-13 -6.53093591e-19 4.40095088e-20 6.45710868e-19" />
+            </body>
+            <body name="base-link_1__board_1__R9R0402R0402_L1.0-W0.5-H0.41HeS_1__R0402R0402_L1.0-W0.5-H0.4I2eq_8" pos="-0.025180157 -0.0101469771 -0.015767934" quat="-0.5 0.5 0.5 -0.5">
+                <geom name="base-link_1__board_1__R9R0402R0402_L1.0-W0.5-H0.41HeS_1__R0402R0402_L1.0-W0.5-H0.4I2eq_8_geom" type="mesh" mesh="base-link_1__board_1__R9R0402R0402_L1.0-W0.5-H0.41HeS_1__R0402R0402_L1.0-W0.5-H0.4I2eq_8" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="2.25908616e-06" pos="1.15413458e-09 1.24127455e-08 0.000185497706" fullinertia="6.07474027e-14 2.02729498e-13 2.22359709e-13 -6.53093591e-19 4.40095089e-20 6.45710868e-19" />
+            </body>
+            <body name="base-link_1__board_1__R10R0402R0402_L1.0-W0.5-H0.4un80_1__R0402R0402_L1.0-W0.5-H0.4I2eq_9" pos="-0.025180157 0.0165230762 -0.0073859172" quat="-0.5 0.5 0.5 -0.5">
+                <geom name="base-link_1__board_1__R10R0402R0402_L1.0-W0.5-H0.4un80_1__R0402R0402_L1.0-W0.5-H0.4I2eq_9_geom" type="mesh" mesh="base-link_1__board_1__R10R0402R0402_L1.0-W0.5-H0.4un80_1__R0402R0402_L1.0-W0.5-H0.4I2eq_9" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="2.25908616e-06" pos="1.15413458e-09 1.24127455e-08 0.000185497706" fullinertia="6.07474027e-14 2.02729498e-13 2.22359709e-13 -6.53093591e-19 4.40095088e-20 6.45710868e-19" />
+            </body>
+            <body name="base-link_1__board_1__R11R0402R0402_L1.0-W0.5-H0.4CZhf_1__R0402R0402_L1.0-W0.5-H0.4I2eq_10" pos="-0.025180157 0.0166500765 -0.0132279289" quat="-0.5 0.5 0.5 -0.5">
+                <geom name="base-link_1__board_1__R11R0402R0402_L1.0-W0.5-H0.4CZhf_1__R0402R0402_L1.0-W0.5-H0.4I2eq_10_geom" type="mesh" mesh="base-link_1__board_1__R11R0402R0402_L1.0-W0.5-H0.4CZhf_1__R0402R0402_L1.0-W0.5-H0.4I2eq_10" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="2.25908616e-06" pos="1.15413458e-09 1.24127455e-08 0.000185497706" fullinertia="6.07474027e-14 2.02729498e-13 2.22359709e-13 -6.53093591e-19 4.40095088e-20 6.45710868e-19" />
+            </body>
+            <body name="base-link_1__board_1__R12R0402R0402_L1.0-W0.5-H0.48Bbt_1__R0402R0402_L1.0-W0.5-H0.4I2eq_11" pos="-0.025180157 0.0166500765 -0.0144979314" quat="-0.5 0.5 0.5 -0.5">
+                <geom name="base-link_1__board_1__R12R0402R0402_L1.0-W0.5-H0.48Bbt_1__R0402R0402_L1.0-W0.5-H0.4I2eq_11_geom" type="mesh" mesh="base-link_1__board_1__R12R0402R0402_L1.0-W0.5-H0.48Bbt_1__R0402R0402_L1.0-W0.5-H0.4I2eq_11" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="2.25908616e-06" pos="1.15413458e-09 1.24127455e-08 0.000185497706" fullinertia="6.07474027e-14 2.02729498e-13 2.22359709e-13 -6.53093591e-19 4.40095088e-20 6.45710868e-19" />
+            </body>
+            <body name="base-link_1__board_1__R13R0402R0402_L1.0-W0.5-H0.4WHE8_1__R0402R0402_L1.0-W0.5-H0.4I2eq_12" pos="-0.025180157 0.0127130686 -0.0132279289" quat="-0.5 0.5 0.5 -0.5">
+                <geom name="base-link_1__board_1__R13R0402R0402_L1.0-W0.5-H0.4WHE8_1__R0402R0402_L1.0-W0.5-H0.4I2eq_12_geom" type="mesh" mesh="base-link_1__board_1__R13R0402R0402_L1.0-W0.5-H0.4WHE8_1__R0402R0402_L1.0-W0.5-H0.4I2eq_12" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="2.25908616e-06" pos="1.15413458e-09 1.24127455e-08 0.000185497706" fullinertia="6.07474027e-14 2.02729498e-13 2.22359709e-13 -6.53093591e-19 4.40095088e-20 6.45710868e-19" />
+            </body>
+            <body name="base-link_1__board_1__R14R0402R0402_L1.0-W0.5-H0.4mZnb_1__R0402R0402_L1.0-W0.5-H0.4I2eq_13" pos="-0.025180157 -0.0106549782 -0.00205190653" quat="-0.5 0.5 0.5 -0.5">
+                <geom name="base-link_1__board_1__R14R0402R0402_L1.0-W0.5-H0.4mZnb_1__R0402R0402_L1.0-W0.5-H0.4I2eq_13_geom" type="mesh" mesh="base-link_1__board_1__R14R0402R0402_L1.0-W0.5-H0.4mZnb_1__R0402R0402_L1.0-W0.5-H0.4I2eq_13" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="2.25908616e-06" pos="1.15413458e-09 1.24127455e-08 0.000185497706" fullinertia="6.07474027e-14 2.02729498e-13 2.22359709e-13 -6.53093591e-19 4.40095088e-20 6.45710868e-19" />
+            </body>
+            <body name="base-link_1__board_1__R15R0402R0402_L1.0-W0.5-H0.4btDi_1__R0402R0402_L1.0-W0.5-H0.4I2eq_14" pos="-0.025180157 -0.0106549782 -1.99024638e-05" quat="-0.5 0.5 0.5 -0.5">
+                <geom name="base-link_1__board_1__R15R0402R0402_L1.0-W0.5-H0.4btDi_1__R0402R0402_L1.0-W0.5-H0.4I2eq_14_geom" type="mesh" mesh="base-link_1__board_1__R15R0402R0402_L1.0-W0.5-H0.4btDi_1__R0402R0402_L1.0-W0.5-H0.4I2eq_14" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="2.25908616e-06" pos="1.15413458e-09 1.24127455e-08 0.000185497706" fullinertia="6.07474027e-14 2.02729498e-13 2.22359709e-13 -6.53093591e-19 4.40095088e-20 6.45710868e-19" />
+            </body>
+            <body name="base-link_1__board_1__R16R0402R0402_L1.0-W0.5-H0.4pxSO_1__R0402R0402_L1.0-W0.5-H0.4I2eq_15" pos="-0.025180157 0.0127130686 -0.015767934" quat="-0.5 0.5 0.5 -0.5">
+                <geom name="base-link_1__board_1__R16R0402R0402_L1.0-W0.5-H0.4pxSO_1__R0402R0402_L1.0-W0.5-H0.4I2eq_15_geom" type="mesh" mesh="base-link_1__board_1__R16R0402R0402_L1.0-W0.5-H0.4pxSO_1__R0402R0402_L1.0-W0.5-H0.4I2eq_15" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="2.25908616e-06" pos="1.15413458e-09 1.24127455e-08 0.000185497706" fullinertia="6.07474027e-14 2.02729498e-13 2.22359709e-13 -6.53093591e-19 4.40095088e-20 6.45710868e-19" />
+            </body>
+            <body name="base-link_1__board_1__R17R0402R0402_L1.0-W0.5-H0.4tmFf_1__R0402R0402_L1.0-W0.5-H0.4I2eq_16" pos="-0.025180157 0.0127130686 -0.0119579263" quat="-0.5 0.5 0.5 -0.5">
+                <geom name="base-link_1__board_1__R17R0402R0402_L1.0-W0.5-H0.4tmFf_1__R0402R0402_L1.0-W0.5-H0.4I2eq_16_geom" type="mesh" mesh="base-link_1__board_1__R17R0402R0402_L1.0-W0.5-H0.4tmFf_1__R0402R0402_L1.0-W0.5-H0.4I2eq_16" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="2.25908616e-06" pos="1.15413458e-09 1.24127455e-08 0.000185497706" fullinertia="6.07474027e-14 2.02729498e-13 2.22359709e-13 -6.53093591e-19 4.40095088e-20 6.45710868e-19" />
+            </body>
+            <body name="base-link_1__board_1__R20R0402R0402_L1.0-W0.5-H0.4S0Lk_1__R0402R0402_L1.0-W0.5-H0.4I2eq_17" pos="-0.025180157 -0.00341596368 -0.0434539893" quat="0.707106781 -1.25847917e-16 -0.707106781 -9.0039796e-17">
+                <geom name="base-link_1__board_1__R20R0402R0402_L1.0-W0.5-H0.4S0Lk_1__R0402R0402_L1.0-W0.5-H0.4I2eq_17_geom" type="mesh" mesh="base-link_1__board_1__R20R0402R0402_L1.0-W0.5-H0.4S0Lk_1__R0402R0402_L1.0-W0.5-H0.4I2eq_17" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="2.25908616e-06" pos="1.15413457e-09 1.24127455e-08 0.000185497706" fullinertia="6.07474027e-14 2.02729498e-13 2.22359709e-13 -6.53093591e-19 4.4009509e-20 6.45710868e-19" />
+            </body>
+            <body name="base-link_1__board_1__R21R0402R0402_L1.0-W0.5-H0.4bh7x_1__R0402R0402_L1.0-W0.5-H0.4I2eq_18" pos="-0.025180157 -0.00214596114 -0.0434539893" quat="0.707106781 -1.25847917e-16 -0.707106781 -9.0039796e-17">
+                <geom name="base-link_1__board_1__R21R0402R0402_L1.0-W0.5-H0.4bh7x_1__R0402R0402_L1.0-W0.5-H0.4I2eq_18_geom" type="mesh" mesh="base-link_1__board_1__R21R0402R0402_L1.0-W0.5-H0.4bh7x_1__R0402R0402_L1.0-W0.5-H0.4I2eq_18" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="2.25908616e-06" pos="1.15413457e-09 1.24127455e-08 0.000185497706" fullinertia="6.07474027e-14 2.02729498e-13 2.22359709e-13 -6.53093591e-19 4.4009509e-20 6.45710868e-19" />
+            </body>
+            <body name="base-link_1__board_1__R3R0603R0603LaUO_1__R0603R0603V1yL_1" pos="-0.025190157 -0.0138299845 -0.0439669903" quat="-1.48918263e-16 0.707106781 -8.65956056e-17 -0.707106781">
+                <geom name="base-link_1__board_1__R3R0603R0603LaUO_1__R0603R0603V1yL_1_geom" type="mesh" mesh="base-link_1__board_1__R3R0603R0603LaUO_1__R0603R0603V1yL_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="4.49989565e-06" pos="-1.36795064e-07 1.83592548e-07 0.000217884947" fullinertia="1.06435072e-12 3.1337755e-13 1.23098436e-12 3.3447683e-16 5.21085009e-17 -7.00339274e-17" />
+            </body>
+            <body name="base-link_1__board_1__R18R0603R0603c1bx_1__R0603R0603V1yL_2" pos="-0.025190157 0.0195760823 -0.00713191669" quat="-0.5 0.5 0.5 -0.5">
+                <geom name="base-link_1__board_1__R18R0603R0603c1bx_1__R0603R0603V1yL_2_geom" type="mesh" mesh="base-link_1__board_1__R18R0603R0603c1bx_1__R0603R0603V1yL_2" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="4.49989565e-06" pos="-1.36795064e-07 1.83592548e-07 0.000217884947" fullinertia="1.06435072e-12 3.1337755e-13 1.23098436e-12 3.3447683e-16 5.21085009e-17 -7.00339274e-17" />
+            </body>
+            <body name="base-link_1__board_1__J3CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3PAUmW_1__CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3PUPDz_1" pos="-0.025180157 -0.0190120051 -0.0386280559" quat="0.707106781 -1.25847917e-16 -0.707106781 -9.0039796e-17">
+                <geom name="base-link_1__board_1__J3CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3PAUmW_1__CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3PUPDz_1_geom" type="mesh" mesh="base-link_1__board_1__J3CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3PAUmW_1__CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3PUPDz_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="0.00040794646" pos="-0.00125017782 0.000284340861 0.0014395575" fullinertia="9.14454348e-10 2.86961909e-09 3.02317571e-09 8.69859132e-14 4.75475624e-14 -8.0435912e-11" />
+            </body>
+            <body name="base-link_1__board_1__J4CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3P0ooK_1__CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3PUPDz_2" pos="-0.025180157 -0.0190120051 -0.0284680356" quat="0.707106781 -1.25847917e-16 -0.707106781 -9.0039796e-17">
+                <geom name="base-link_1__board_1__J4CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3P0ooK_1__CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3PUPDz_2_geom" type="mesh" mesh="base-link_1__board_1__J4CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3P0ooK_1__CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3PUPDz_2" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="0.00040794646" pos="-0.00125017782 0.000284340861 0.0014395575" fullinertia="9.14454348e-10 2.86961909e-09 3.02317571e-09 8.69859132e-14 4.75475624e-14 -8.0435912e-11" />
+            </body>
+            <body name="base-link_1__board_1__J5CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3Pr8xJ_1__CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3PUPDz_3" pos="-0.025180157 -0.0190120051 -0.0183080152" quat="0.707106781 -1.25847917e-16 -0.707106781 -9.0039796e-17">
+                <geom name="base-link_1__board_1__J5CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3Pr8xJ_1__CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3PUPDz_3_geom" type="mesh" mesh="base-link_1__board_1__J5CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3Pr8xJ_1__CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3PUPDz_3" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="0.00040794646" pos="-0.00125017782 0.000284340861 0.0014395575" fullinertia="9.14454348e-10 2.86961909e-09 3.02317571e-09 8.69859132e-14 4.75475624e-14 -8.0435912e-11" />
+            </body>
+            <body name="base-link_1__board_1__J6CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3PIbdU_1__CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3PUPDz_4" pos="-0.025180157 -0.0190120051 -0.00814799492" quat="0.707106781 -1.25847917e-16 -0.707106781 -9.0039796e-17">
+                <geom name="base-link_1__board_1__J6CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3PIbdU_1__CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3PUPDz_4_geom" type="mesh" mesh="base-link_1__board_1__J6CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3PIbdU_1__CONN-SMD_A1251WR-S-3PCONN-SMD_MX1.25-WS-3PUPDz_4" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="0.00040794646" pos="-0.00125017782 0.000284340861 0.0014395575" fullinertia="9.14454348e-10 2.86961909e-09 3.02317571e-09 8.69859132e-14 4.75475624e-14 -8.0435912e-11" />
+            </body>
+            <body name="base-link_1__bat-shell_1" pos="0 0 0" quat="1 0 0 0">
+                <geom name="base-link_1__bat-shell_1_geom" type="mesh" mesh="base-link_1__bat-shell_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="0.0333560667" pos="-0.0289565794 -1.56704632e-18 0.0292999421" fullinertia="1.82176386e-05 1.78346388e-05 4.49423377e-06 2.55374844e-23 4.16377292e-06 -1.42350728e-21" />
+            </body>
+            <body name="left-hip-yaw_1" pos="0.0174747772 0.017 0.0135252228" quat="0.707106781 -7.31711013e-11 0.707106781 -7.31711585e-11">
+                <joint name="Revolute-1" type="hinge" axis="-1 3.61891518e-25 -2.06958018e-10" pos="0.0135252228 6.75611832e-13 -0.0174747772" />
+                <geom name="left-hip-yaw_1_geom" type="mesh" mesh="left-hip-yaw_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="0.023154666" pos="-0.00115453365 3.10308549e-08 -0.0091264861" fullinertia="1.57532131e-06 4.09395756e-06 4.09675352e-06 -8.26223615e-12 8.68646173e-07 5.98522133e-12" />
+                <body name="left-hip-yaw_1__Servo_1" pos="0 0 0" quat="1 0 0 0">
+                    <geom name="left-hip-yaw_1__Servo_1_geom" type="mesh" mesh="left-hip-yaw_1__Servo_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                    <inertial mass="0.0527371406" pos="-0.00809497789 -4.50754073e-10 -0.0120811084" fullinertia="2.48860173e-06 5.48640992e-06 4.2324073e-06 -1.60999557e-08 -1.00313167e-07 1.37832244e-12" />
+                </body>
+                <body name="left-hip-yaw_1__servo-back_1" pos="0 0 0" quat="1 0 0 0">
+                    <geom name="left-hip-yaw_1__servo-back_1_geom" type="mesh" mesh="left-hip-yaw_1__servo-back_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                    <inertial mass="0.0147014383" pos="-0.0127933214 4.9077634e-14 -0.018825841" fullinertia="1.00027082e-06 1.52639487e-06 1.2898039e-06 -5.93631769e-18 1.73864111e-07 4.57314584e-18" />
+                </body>
+                <body name="left-hip-roll_1" pos="-1.44362078e-12 -1.08585363e-12 -1.86262117e-13" quat="0.707106781 -1.02176687e-16 -1.46342158e-10 -0.707106781">
+                    <joint name="Revolute-4" type="hinge" axis="1.95007409e-26 0 1" pos="-1.29317446e-12 6.75612899e-13 6.66146596e-18" />
+                    <geom name="left-hip-roll_1_geom" type="mesh" mesh="left-hip-roll_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                    <inertial mass="0.0186804406" pos="-0.0118011138 -2.00561488e-07 -0.0109774873" fullinertia="3.16905746e-06 4.15258053e-06 1.39723562e-06 -8.35561178e-12 -1.36543264e-07 -1.12407723e-11" />
+                    <body name="left-hip-pitch_1" pos="-0.0209747772 1.44361633e-12 -0.0189747772" quat="0.5 0.5 0.5 0.5">
+                        <joint name="Revolute-6" type="hinge" axis="2.06958878e-10 -2.0695925e-10 -1" pos="-7.68005659e-13 2.07316386e-13 -1.86264337e-13" />
+                        <geom name="left-hip-pitch_1_geom" type="mesh" mesh="left-hip-pitch_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                        <inertial mass="0.056012638" pos="-0.0229404706 0.00619055373 -0.0198770702" fullinertia="6.94833341e-06 1.12741496e-05 1.33951279e-05 2.25570346e-06 8.11987022e-07 8.83900674e-07" />
+                        <body name="left-hip-pitch_1__servo-back_1__Servo_1" pos="0 0 0" quat="1 0 0 0">
+                            <geom name="left-hip-pitch_1__servo-back_1__Servo_1_geom" type="mesh" mesh="left-hip-pitch_1__servo-back_1__Servo_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                            <inertial mass="0.0527371406" pos="-0.00809497789 -4.50754075e-10 -0.0120811084" fullinertia="2.48860173e-06 5.48640992e-06 4.2324073e-06 -1.60999557e-08 -1.00313167e-07 1.37832244e-12" />
+                        </body>
+                        <body name="left-hip-pitch_1__servo-back_2__Servo_1" pos="-0.0349529778 0.0229529778 -1.86838048e-19" quat="0.707106781 2.7476618e-16 -2.7476618e-16 0.707106781">
+                            <geom name="left-hip-pitch_1__servo-back_2__Servo_1_geom" type="mesh" mesh="left-hip-pitch_1__servo-back_2__Servo_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                            <inertial mass="0.0527371406" pos="-0.00809497789 -4.50754078e-10 -0.0120811084" fullinertia="2.48860173e-06 5.48640992e-06 4.2324073e-06 -1.60999557e-08 -1.00313167e-07 1.37832244e-12" />
+                        </body>
+                        <body name="left-hip-pitch_1__left-hip-pitch-up_1" pos="0 0 0" quat="1 0 0 0">
+                            <geom name="left-hip-pitch_1__left-hip-pitch-up_1_geom" type="mesh" mesh="left-hip-pitch_1__left-hip-pitch-up_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                            <inertial mass="0.00528027311" pos="-0.0269748888 0.00203472408 -0.00146962564" fullinertia="1.06560237e-07 4.19167619e-07 5.20948663e-07 1.03335684e-07 -7.64062051e-10 -7.83011591e-10" />
+                        </body>
+                        <body name="left-knee_1" pos="-0.0749529778 0.0229529778 0.00149999999" quat="2.39555058e-15 -1.03479625e-10 -1.03479828e-10 1">
+                            <joint name="Revolute-8" type="hinge" axis="-2.58493941e-26 -2.18634398e-26 1" pos="-0.04 6.75599066e-13 -0.0015" />
+                            <geom name="left-knee_1_geom" type="mesh" mesh="left-knee_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                            <inertial mass="0.0289392847" pos="-0.0162448298 -3.29622645e-12 -0.0037493776" fullinertia="1.84923185e-06 7.4964873e-06 7.4432824e-06 1.04959506e-11 1.70056507e-06 4.66096186e-16" />
+                            <body name="left-knee_1__Servo_1" pos="-0 0 0" quat="1 0 0 0">
+                                <geom name="left-knee_1__Servo_1_geom" type="mesh" mesh="left-knee_1__Servo_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                                <inertial mass="0.0527371406" pos="-0.00809497789 -4.50754076e-10 -0.0120811084" fullinertia="2.48860173e-06 5.48640992e-06 4.2324073e-06 -1.60999557e-08 -1.00313167e-07 1.37832244e-12" />
+                            </body>
+                            <body name="left-ankle_1" pos="0.0015 -4.68288564e-13 1.24188695e-13" quat="1 -1.03479625e-10 -1.03479439e-10 -6.1221632e-17">
+                                <joint name="Revolute-10" type="hinge" axis="-3.38162976e-26 -8.86774359e-26 1" pos="-0.0015 6.75611428e-13 -5.83289182e-18" />
+                                <geom name="left-ankle_1_geom" type="mesh" mesh="left-ankle_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                                <inertial mass="0.111561357" pos="0.0137855297 3.52350792e-09 -0.0122892454" fullinertia="4.14162586e-05 1.81587616e-05 2.8820346e-05 -7.84477274e-13 -4.5549426e-07 -1.9828883e-13" />
+                                <body name="left-ankle_1__servo-back_1" pos="-0.0015 4.68286918e-13 0.00085" quat="1 -4.97003439e-16 8.91043526e-33 -2.30655878e-31">
+                                    <geom name="left-ankle_1__servo-back_1_geom" type="mesh" mesh="left-ankle_1__servo-back_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                                    <inertial mass="0.0147014383" pos="-0.0127933214 4.90782013e-14 -0.018825841" fullinertia="1.00027082e-06 1.52639487e-06 1.2898039e-06 -5.93651294e-18 1.73864111e-07 4.5728179e-18" />
+                                </body>
+                                <body name="left-ankle_1__servo-back_1__servo-up_1" pos="-0.0015 4.68286918e-13 0.00085" quat="1 -4.97003439e-16 8.91043526e-33 -2.30655878e-31">
+                                    <geom name="left-ankle_1__servo-back_1__servo-up_1_geom" type="mesh" mesh="left-ankle_1__servo-back_1__servo-up_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                                    <inertial mass="0.0156870907" pos="-0.00659795333 8.27678509e-09 -0.00765194526" fullinertia="1.02276059e-06 2.28299822e-06 2.4685972e-06 -1.52723181e-12 4.36562336e-07 6.0301927e-13" />
+                                </body>
+                                <body name="left-ankle_1__guijiao_1" pos="-0 0 0" quat="1 0 0 0">
+                                    <geom name="left-ankle_1__guijiao_1_geom" type="mesh" mesh="left-ankle_1__guijiao_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                                    <inertial mass="0.0840852858" pos="0.0172037461 -5.55629449e-09 -0.0120661563" fullinertia="4.92073085e-05 2.04423095e-05 3.20283522e-05 -2.92830339e-12 -3.31854359e-07 8.33357508e-12" />
+                                </body>
+                            </body>
+                        </body>
+                    </body>
+                </body>
+            </body>
+            <body name="neck_1__servo-back_1__Servo_1" pos="0.017 0.013 -0.03" quat="0.5 -0.5 -0.5 -0.5">
+                <joint name="Revolute-12" type="hinge" axis="2.06958878e-10 -2.0695925e-10 -1" pos="-7.68030084e-13 2.07320827e-13 -1.86248794e-13" />
+                <geom name="neck_1__servo-back_1__Servo_1_geom" type="mesh" mesh="neck_1__servo-back_1__Servo_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="0.0527371406" pos="-0.00809497789 -4.50754075e-10 -0.0120811084" fullinertia="2.48860173e-06 5.48640992e-06 4.2324073e-06 -1.60999557e-08 -1.00313167e-07 1.37832244e-12" />
+                <body name="neck_1__servo-back_1" pos="0 0 -0" quat="1 0 0 0">
+                    <geom name="neck_1__servo-back_1_geom" type="mesh" mesh="neck_1__servo-back_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                    <inertial mass="0.0147014383" pos="-0.0127933214 4.90762938e-14 -0.018825841" fullinertia="1.00027082e-06 1.52639487e-06 1.2898039e-06 -5.9362275e-18 1.73864111e-07 4.57313257e-18" />
+                </body>
+                <body name="neck_1__servo-back_1__servo-up_1" pos="0 0 -0" quat="1 0 0 0">
+                    <geom name="neck_1__servo-back_1__servo-up_1_geom" type="mesh" mesh="neck_1__servo-back_1__servo-up_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                    <inertial mass="0.0156870907" pos="-0.00659795333 8.27678509e-09 -0.00765194526" fullinertia="1.02276059e-06 2.28299822e-06 2.4685972e-06 -1.52723181e-12 4.36562336e-07 6.0301927e-13" />
+                </body>
+                <body name="neck_1__servo-back_2" pos="-0.0469059557 -1.66691538e-14 2.69886566e-19" quat="1.11022302e-16 1.43615931e-27 1.43619062e-27 1">
+                    <geom name="neck_1__servo-back_2_geom" type="mesh" mesh="neck_1__servo-back_2" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                    <inertial mass="0.0147014383" pos="-0.0127933214 4.90781629e-14 -0.018825841" fullinertia="1.00027082e-06 1.52639487e-06 1.2898039e-06 -5.93634471e-18 1.73864111e-07 4.57289121e-18" />
+                </body>
+                <body name="neck_1__servo-back_2__Servo_1" pos="-0.0469059557 -1.66691538e-14 2.69886566e-19" quat="1.11022302e-16 1.43615931e-27 1.43619062e-27 1">
+                    <geom name="neck_1__servo-back_2__Servo_1_geom" type="mesh" mesh="neck_1__servo-back_2__Servo_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                    <inertial mass="0.0527371406" pos="-0.00809497789 -4.50754075e-10 -0.0120811084" fullinertia="2.48860173e-06 5.48640992e-06 4.2324073e-06 -1.60999557e-08 -1.00313167e-07 1.37832244e-12" />
+                </body>
+                <body name="neck_1__servo-back_2__servo-up_1" pos="-0.0469059557 -1.66691538e-14 2.69886566e-19" quat="1.11022302e-16 1.43615931e-27 1.43619062e-27 1">
+                    <geom name="neck_1__servo-back_2__servo-up_1_geom" type="mesh" mesh="neck_1__servo-back_2__servo-up_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                    <inertial mass="0.0156870907" pos="-0.00659795333 8.27678509e-09 -0.00765194526" fullinertia="1.02276059e-06 2.28299822e-06 2.4685972e-06 -1.52723181e-12 4.36562336e-07 6.0301927e-13" />
+                </body>
+                <body name="neck-up_1" pos="-0.0469059557 4.51620698e-13 -1.86250745e-13" quat="1.72243934e-16 1.03479439e-10 -1.03479625e-10 1">
+                    <joint name="Revolute-13" type="hinge" axis="5.16987883e-26 -6.65984542e-26 1" pos="-1.29317002e-12 6.75610679e-13 -4.44007719e-18" />
+                    <geom name="neck-up_1_geom" type="mesh" mesh="neck-up_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                    <inertial mass="0.011886084" pos="0.00847764158 8.60194534e-08 -0.0137384143" fullinertia="1.81583053e-06 2.11572027e-06 5.53792215e-07 -6.38071422e-12 -4.31309481e-08 -1.49211412e-12" />
+                    <body name="head-yaw_1__head_1__head-shell_1" pos="0.0152209744 -4.76517811e-13 -0.0120790256" quat="-4.32978028e-17 -0.707106781 4.32978029e-17 0.707106781">
+                        <joint name="Revolute-14" type="hinge" axis="4.82179803e-16 6.82834795e-26 1" pos="0.000199999999 2.15764159e-13 -6.58975666e-17" />
+                        <geom name="head-yaw_1__head_1__head-shell_1_geom" type="mesh" mesh="head-yaw_1__head_1__head-shell_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                        <inertial mass="0.138405365" pos="-0.00270018784 -0.0122391327 -0.0256826476" fullinertia="0.000156228185 0.000103135556 0.000224670228 3.54020645e-07 1.45116675e-07 2.58640803e-05" />
+                        <body name="head-yaw_1__head_1__head-yaw_1__head-bottom_1" pos="0 0 0" quat="1 -3.13596309e-26 1.60726601e-16 -3.87741041e-26">
+                            <geom name="head-yaw_1__head_1__head-yaw_1__head-bottom_1_geom" type="mesh" mesh="head-yaw_1__head_1__head-yaw_1__head-bottom_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                            <inertial mass="0.0173919715" pos="-0.0107389562 0.00113944738 -0.0181646212" fullinertia="1.21643434e-06 2.05121634e-06 1.84967366e-06 -2.21485725e-07 4.71804635e-08 -7.0482403e-08" />
+                        </body>
+                        <body name="head-yaw_1__head_1__head-yaw_1__head-up-_1" pos="0 0 0" quat="1 -3.13596309e-26 1.60726601e-16 -3.87741041e-26">
+                            <geom name="head-yaw_1__head_1__head-yaw_1__head-up-_1_geom" type="mesh" mesh="head-yaw_1__head_1__head-yaw_1__head-up-_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                            <inertial mass="0.0151249536" pos="-0.00719774352 -0.00179662379 -0.00765520959" fullinertia="1.02129763e-06 2.17325974e-06 2.33867095e-06 2.12198394e-07 3.92579282e-07 -1.65378488e-07" />
+                        </body>
+                        <body name="head-yaw_1__head_1__head-yaw_1__Servo_1" pos="0 0 0" quat="1 -3.13596309e-26 1.60726601e-16 -3.87741041e-26">
+                            <geom name="head-yaw_1__head_1__head-yaw_1__Servo_1_geom" type="mesh" mesh="head-yaw_1__head_1__head-yaw_1__Servo_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                            <inertial mass="0.0527371406" pos="-0.00809497789 -4.50754075e-10 -0.0120811084" fullinertia="2.48860173e-06 5.48640992e-06 4.2324073e-06 -1.60999557e-08 -1.00313167e-07 1.37832244e-12" />
+                        </body>
+                        <body name="head-roll_1__head_1__head-roll_1__mouth-bottom_1" pos="2.06958783e-12 4.44003546e-18 1.7764425e-17" quat="1 -5.20081247e-26 -1.60726601e-16 -1.03479439e-10">
+                            <joint name="Revolute-15" type="hinge" axis="-2.06958878e-10 1 -3.74700271e-16" pos="-1.29319048e-12 -0.01 -0.014" />
+                            <geom name="head-roll_1__head_1__head-roll_1__mouth-bottom_1_geom" type="mesh" mesh="head-roll_1__head_1__head-roll_1__mouth-bottom_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                            <inertial mass="0.119706602" pos="-0.00280388084 0.0260847024 -0.0154728009" fullinertia="1.65788412e-05 5.27394326e-05 5.41077692e-05 -5.5509024e-07 2.5189074e-08 1.17583166e-06" />
+                            <body name="head-roll_1__head_1__head-roll_1__head-back_1" pos="0 0 0" quat="1 0 0 0">
+                                <geom name="head-roll_1__head_1__head-roll_1__head-back_1_geom" type="mesh" mesh="head-roll_1__head_1__head-roll_1__head-back_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                                <inertial mass="0.0697146824" pos="-0.00230785445 -0.00860917063 -0.0137168368" fullinertia="1.21367585e-05 5.46577661e-05 6.14212126e-05 -1.14534632e-06 1.30081017e-07 8.80623459e-07" />
+                            </body>
+                            <body name="head-roll_1__head_1__head-roll_1__servo-back_2__Servo_1" pos="-5.25171079e-13 -0.01 -0.014" quat="0.707106781 -0.707106781 -4.32978028e-17 -4.32978028e-17">
+                                <geom name="head-roll_1__head_1__head-roll_1__servo-back_2__Servo_1_geom" type="mesh" mesh="head-roll_1__head_1__head-roll_1__servo-back_2__Servo_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                                <inertial mass="0.0527371406" pos="-0.00809497789 -4.50754075e-10 -0.0120811084" fullinertia="2.48860173e-06 5.48640992e-06 4.2324073e-06 -1.60999557e-08 -1.00313167e-07 1.37832244e-12" />
+                            </body>
+                            <body name="head-roll_1__head_1__head-roll_1__servo-back_2__servo-up_1" pos="-5.25171079e-13 -0.01 -0.014" quat="0.707106781 -0.707106781 -4.32978028e-17 -4.32978028e-17">
+                                <geom name="head-roll_1__head_1__head-roll_1__servo-back_2__servo-up_1_geom" type="mesh" mesh="head-roll_1__head_1__head-roll_1__servo-back_2__servo-up_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                                <inertial mass="0.0156870907" pos="-0.00659795333 8.27678508e-09 -0.00765194526" fullinertia="1.02276059e-06 2.28299822e-06 2.4685972e-06 -1.52723181e-12 4.36562336e-07 6.0301927e-13" />
+                            </body>
+                            <body name="head-roll_1__head_1__head-roll_1__servo-back_3__Servo_1" pos="0.0353581232 -0.00680746795 -0.0149715576" quat="0.5 -0.5 0.5 -0.5">
+                                <geom name="head-roll_1__head_1__head-roll_1__servo-back_3__Servo_1_geom" type="mesh" mesh="head-roll_1__head_1__head-roll_1__servo-back_3__Servo_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                                <inertial mass="0.0527371406" pos="-0.00809497789 -4.50754089e-10 -0.0120811084" fullinertia="2.48860173e-06 5.48640992e-06 4.2324073e-06 -1.60999557e-08 -1.00313167e-07 1.37832245e-12" />
+                            </body>
+                            <body name="mouth-up_1__head_1__mouth-up_1" pos="-0.002 -1.13552265e-11 9.6087606e-12" quat="1 1.0347736e-10 1.03479875e-10 1.03479439e-10">
+                                <joint name="Revolute-16" type="hinge" axis="1 -7.77156115e-16 -4.23272529e-15" pos="0.0373581232 -0.00680746795 -0.0149715576" />
+                                <geom name="mouth-up_1__head_1__mouth-up_1_geom" type="mesh" mesh="mouth-up_1__head_1__mouth-up_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                                <inertial mass="0.0514929926" pos="-0.00163765328 0.0213483564 -0.00627261109" fullinertia="1.33729451e-05 4.23915224e-05 5.4457327e-05 2.25147489e-06 8.40019918e-07 -1.82162039e-06" />
+                            </body>
+                        </body>
+                    </body>
+                </body>
+            </body>
+            <body name="right-hip-yaw_1__left-hip-yaw_1__Servo_1" pos="0.0174747772 -0.017 0.0135252228" quat="0.707106781 -7.31711879e-11 0.707106781 -7.31711013e-11">
+                <joint name="Revolute-3" type="hinge" axis="-1 1.37001789e-24 -1.66533454e-16" pos="0.0135252228 6.75610217e-13 -0.0174747772" />
+                <geom name="right-hip-yaw_1__left-hip-yaw_1__Servo_1_geom" type="mesh" mesh="right-hip-yaw_1__left-hip-yaw_1__Servo_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                <inertial mass="0.0527371406" pos="-0.00809497789 -4.50754075e-10 -0.0120811084" fullinertia="2.48860173e-06 5.48640992e-06 4.2324073e-06 -1.60999557e-08 -1.00313167e-07 1.37832244e-12" />
+                <body name="right-hip-yaw_1__left-hip-yaw_1" pos="0 0 0" quat="1 0 0 0">
+                    <geom name="right-hip-yaw_1__left-hip-yaw_1_geom" type="mesh" mesh="right-hip-yaw_1__left-hip-yaw_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                    <inertial mass="0.023154666" pos="-0.00115453365 3.10308549e-08 -0.0091264861" fullinertia="1.57532131e-06 4.09395756e-06 4.09675352e-06 -8.26223615e-12 8.68646173e-07 5.98522133e-12" />
+                </body>
+                <body name="right-hip-yaw_1__left-hip-yaw_1__servo-back_1" pos="0 0 0" quat="1 0 0 0">
+                    <geom name="right-hip-yaw_1__left-hip-yaw_1__servo-back_1_geom" type="mesh" mesh="right-hip-yaw_1__left-hip-yaw_1__servo-back_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                    <inertial mass="0.0147014383" pos="-0.0127933214 4.90740169e-14 -0.018825841" fullinertia="1.00027082e-06 1.52639487e-06 1.2898039e-06 -5.93613862e-18 1.73864111e-07 4.57299179e-18" />
+                </body>
+                <body name="right-hip-roll_1__left-hip-roll_1" pos="-9.23949809e-14 1.50050417e-12 -1.86264337e-13" quat="0.707106781 -1.46342158e-10 1.3161592e-16 0.707106781">
+                    <joint name="Revolute-5" type="hinge" axis="-9.30015713e-27 -1.03397577e-25 1" pos="-1.29318334e-12 6.75610678e-13 8.88179621e-18" />
+                    <geom name="right-hip-roll_1__left-hip-roll_1_geom" type="mesh" mesh="right-hip-roll_1__left-hip-roll_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                    <inertial mass="0.0186804406" pos="-0.0118011138 -2.00561488e-07 -0.0109774873" fullinertia="3.16905746e-06 4.15258053e-06 1.39723562e-06 -8.35561178e-12 -1.36543264e-07 -1.12407723e-11" />
+                    <body name="right-hip-pitch_1__left-hip-pitch-v3Mirror_1" pos="-0.0209747772 -9.23968077e-14 -0.0189747772" quat="0.5 0.5 -0.5 -0.5">
+                        <joint name="Revolute-7" type="hinge" axis="2.06958878e-10 -2.0695925e-10 1" pos="-7.68007879e-13 2.07311946e-13 1.86251015e-13" />
+                        <geom name="right-hip-pitch_1__left-hip-pitch-v3Mirror_1_geom" type="mesh" mesh="right-hip-pitch_1__left-hip-pitch-v3Mirror_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                        <inertial mass="0.056012638" pos="-0.0229404706 0.00619055373 0.0198770702" fullinertia="6.94833341e-06 1.12741496e-05 1.33951279e-05 2.25570346e-06 -8.11987022e-07 -8.83900674e-07" />
+                        <body name="right-hip-pitch_1__left-hip-pitch-v3Mirror_1__servo-back-v16Mirror_1__Servo-v1Mirror_1" pos="0 0 0" quat="1 0 0 0">
+                            <geom name="right-hip-pitch_1__left-hip-pitch-v3Mirror_1__servo-back-v16Mirror_1__Servo-v1Mirror_1_geom" type="mesh" mesh="right-hip-pitch_1__left-hip-pitch-v3Mirror_1__servo-back-v16Mirror_1__Servo-v1Mirror_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                            <inertial mass="0.0527371406" pos="-0.00809497802 -4.83117533e-10 0.0120811085" fullinertia="2.48860169e-06 5.48640983e-06 4.23240727e-06 -1.60999416e-08 1.00313088e-07 -1.39735504e-12" />
+                        </body>
+                        <body name="right-hip-pitch_1__left-hip-pitch-v3Mirror_1__servo-back-v16Mirror_2__Servo-v1Mirror_1" pos="-0.0349529778 0.0229529778 -1.42111708e-18" quat="0.707106781 -2.7476618e-16 2.7476618e-16 0.707106781">
+                            <geom name="right-hip-pitch_1__left-hip-pitch-v3Mirror_1__servo-back-v16Mirror_2__Servo-v1Mirror_1_geom" type="mesh" mesh="right-hip-pitch_1__left-hip-pitch-v3Mirror_1__servo-back-v16Mirror_2__Servo-v1Mirror_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                            <inertial mass="0.0527371406" pos="-0.00809497802 -4.83117529e-10 0.0120811085" fullinertia="2.48860169e-06 5.48640983e-06 4.23240727e-06 -1.60999416e-08 1.00313088e-07 -1.39735504e-12" />
+                        </body>
+                        <body name="right-hip-pitch_1__left-hip-pitch-v3Mirror_1__right-hip-pitch-up_1" pos="0 0 0" quat="1 0 0 0">
+                            <geom name="right-hip-pitch_1__left-hip-pitch-v3Mirror_1__right-hip-pitch-up_1_geom" type="mesh" mesh="right-hip-pitch_1__left-hip-pitch-v3Mirror_1__right-hip-pitch-up_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                            <inertial mass="0.00528027311" pos="-0.0269748888 0.00203472408 0.00146962564" fullinertia="1.06560237e-07 4.19167619e-07 5.20948663e-07 1.03335684e-07 7.64062051e-10 7.83011591e-10" />
+                        </body>
+                        <body name="right-knee_1__left-knee_1__Servo_1" pos="-0.0749529778 0.0229529778 -0.00149999999" quat="-1.03479625e-10 2.39555058e-15 1 -1.03479828e-10">
+                            <joint name="Revolute-9" type="hinge" axis="0 9.17885629e-26 -1" pos="-0.04 6.75612807e-13 -0.0015" />
+                            <geom name="right-knee_1__left-knee_1__Servo_1_geom" type="mesh" mesh="right-knee_1__left-knee_1__Servo_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                            <inertial mass="0.0527371406" pos="-0.00809497789 -4.50754074e-10 -0.0120811084" fullinertia="2.48860173e-06 5.48640992e-06 4.2324073e-06 -1.60999557e-08 -1.00313167e-07 1.37832244e-12" />
+                            <body name="right-knee_1__left-knee_1" pos="-0 0 0" quat="1 0 0 0">
+                                <geom name="right-knee_1__left-knee_1_geom" type="mesh" mesh="right-knee_1__left-knee_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                                <inertial mass="0.0289392847" pos="-0.0162448298 -3.29622005e-12 -0.0037493776" fullinertia="1.84923185e-06 7.4964873e-06 7.4432824e-06 1.04959506e-11 1.70056507e-06 4.66096798e-16" />
+                            </body>
+                            <body name="right-ankle_1__left-ankle-v4Mirror_1" pos="0.0015 6.7561326e-13 -0.0005" quat="-5.16987883e-26 1 -3.87740911e-26 1.29246971e-26">
+                                <joint name="Revolute-11" type="hinge" axis="0 -1.1500659e-25 -1" pos="-0.0015 6.75611816e-13 -7.0964301e-18" />
+                                <geom name="right-ankle_1__left-ankle-v4Mirror_1_geom" type="mesh" mesh="right-ankle_1__left-ankle-v4Mirror_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                                <inertial mass="0.111561357" pos="0.0137855297 -3.44648196e-09 0.0122892454" fullinertia="4.14162586e-05 1.81587616e-05 2.8820346e-05 7.79690587e-13 4.5549426e-07 -5.08340172e-14" />
+                                <body name="right-ankle_1__left-ankle-v4Mirror_1__servo-back-v17Mirror_1" pos="-0.0015 4.68289003e-13 -0.00085" quat="1 4.97003439e-16 5.3957738e-28 -2.69075217e-28">
+                                    <geom name="right-ankle_1__left-ankle-v4Mirror_1__servo-back-v17Mirror_1_geom" type="mesh" mesh="right-ankle_1__left-ankle-v4Mirror_1__servo-back-v17Mirror_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                                    <inertial mass="0.0147014383" pos="-0.0127933214 4.90773757e-14 0.018825841" fullinertia="1.00027082e-06 1.52639487e-06 1.2898039e-06 -5.93631227e-18 -1.73864111e-07 -4.57282712e-18" />
+                                </body>
+                                <body name="right-ankle_1__left-ankle-v4Mirror_1__guijiaoMirror_1" pos="-0 0 0" quat="1 0 0 0">
+                                    <geom name="right-ankle_1__left-ankle-v4Mirror_1__guijiaoMirror_1_geom" type="mesh" mesh="right-ankle_1__left-ankle-v4Mirror_1__guijiaoMirror_1" pos="0 0 0" euler="0 0 0" contype="0" conaffinity="0" group="2" />
+                                    <inertial mass="0.0840852858" pos="0.0172037455 -2.95512181e-09 0.0120661548" fullinertia="4.920731e-05 2.04423104e-05 3.20283532e-05 -1.37128861e-12 3.31853455e-07 -4.41387321e-12" />
+                                </body>
+                            </body>
+                        </body>
+                    </body>
+                </body>
+            </body>
+        </body>
+    </worldbody>
+</mujoco>

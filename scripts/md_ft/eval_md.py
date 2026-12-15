@@ -45,10 +45,13 @@ OLD_CONFIG = "configs/robot_v14_md.yaml"
 
 
 def base_cfg(plant=1.0, play: bool = False) -> dict:
-    """plant: kp_scale, or (kp_scale, config path)."""
+    """plant: kp_scale, or (kp_scale, config path), or (kp_scale, config path, default pose): the policy's meta "default_pose",
+    which the CPU env then acts around (task.default_pose) instead of its gait's crouch."""
     from ostrbot.gpu.model import gpu_model_dir
-    kp_scale, config = plant if isinstance(plant, tuple) else (plant, OLD_CONFIG)
+    kp_scale, config, *pose = plant if isinstance(plant, tuple) else (plant, OLD_CONFIG)
     cfg = yaml.safe_load((REPO / config).read_text())
+    if pose and pose[0] is not None:
+        cfg["task"]["default_pose"] = [float(x) for x in pose[0]]
     cfg["model_dir"] = str(gpu_model_dir(cfg["model_dir"], maxhullvert=0, floor="plane"))
     cfg["task"]["push_vel"] = 0.0
     cfg["actuator"]["kp"] *= kp_scale
@@ -89,6 +92,10 @@ class Runner:
         self.env, self.policy = env, policy
         self.rng = np.random.default_rng(seed)
         self.gyro_sigma = gyro_sigma
+        pose = getattr(policy, "meta", {}).get("default_pose")
+        if pose is not None and not np.allclose(env.default, pose, atol=1e-3):
+            raise ValueError(f"the env acts around {np.round(env.default, 3)}, the policy around {np.round(pose, 3)}: "
+                             "give the CPU env the policy's pose (cfg task.default_pose, base_cfg's plant tuple)")
         env.push_at = -1
         env.cmd_switch = None
         _, _, q = env._measure()
@@ -318,11 +325,14 @@ def main() -> int:
     if a.policy != "alpha":
         meta = load_policy(a.policy).meta
         config = meta.get("config", OLD_CONFIG)
+        pose = meta.get("default_pose")
         if kp is None:
             kp = float(meta.get("kp_scale", 1.0))
+    else:
+        pose = None
     kp = 1.0 if kp is None else kp
     print(f"{a.policy}: {config}, kp x{kp}")
-    kp = (kp, config)
+    kp = (kp, config, pose)
     out = {}
     with ProcessPoolExecutor(a.jobs) as ex:
         if "walk" in what:

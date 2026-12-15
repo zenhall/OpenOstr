@@ -1,0 +1,43 @@
+# The 40 robot logs the on-board int8 layer 1 is calibrated on (scripts/export_md_onboard.py, multi-policy default).
+# = the newest 40 runs/biped_real/*-md.csv before 2026-12-01, as in the 09:13 and 20:17 exports. Keep it fixed:
+# changing it changes the bytes of every policy on the board, not only the one swapped.
+runs/biped_real/20261120-005848-md.csv
+runs/biped_real/20261120-005934-md.csv
+runs/biped_real/20261120-010026-md.csv
+runs/biped_real/20261120-010110-md.csv
+runs/biped_real/20261120-010123-md.csv
+runs/biped_real/20261120-010140-md.csv
+runs/biped_real/20261120-010159-md.csv
+runs/biped_real/20261120-010223-md.csv
+runs/biped_real/20261120-010308-md.csv
+runs/biped_real/20261120-230329-gen23-onboard-md.csv
+runs/biped_real/20261120-232636-md.csv
+runs/biped_real/20261121-002731-gen49-onboard-md.csv
+runs/biped_real/20261121-004340-gen56-onboard-md.csv
+runs/biped_real/20261121-005202-gen59-onboard-md.csv
+runs/biped_real/20261121-010555-gen61-onboard-md.csv
+runs/biped_real/20261125-010008-gen77-onboard-md.csv
+runs/biped_real/20261125-011510-gen82-onboard-md.csv
+runs/biped_real/20261125-012944-gen94-onboard-md.csv
+runs/biped_real/20261125-220449-gen97-onboard-md.csv
+runs/biped_real/20261126-235517-md.csv
+runs/biped_real/20261126-235647-md.csv
+runs/biped_real/20261126-235710-md.csv
+runs/biped_real/20261126-235737-md.csv
+runs/biped_real/20261126-235801-md.csv
+runs/biped_real/20261126-235846-md.csv
+runs/biped_real/20261126-235914-md.csv
+runs/biped_real/20261127-000001-md.csv
+runs/biped_real/20261127-000021-md.csv
+runs/biped_real/20261127-002242-md.csv
+runs/biped_real/20261127-002320-md.csv
+runs/biped_real/20261127-002409-md.csv
+runs/biped_real/20261127-002743-md.csv
+runs/biped_real/20261127-002928-md.csv
+runs/biped_real/20261127-003101-md.csv
+runs/biped_real/20261127-003123-md.csv
+runs/biped_real/20261127-003750-md.csv
+runs/biped_real/20261127-003838-md.csv
+runs/biped_real/20261127-003858-md.csv
+runs/biped_real/20261127-004350-md.csv
+runs/biped_real/20261127-004515-md.csv

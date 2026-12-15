@@ -113,6 +113,33 @@ def randomize_springs(env, env_ids: torch.Tensor | None, gear_k=(0.0, 0.0), stru
     env.sim.model.jnt_stiffness[grid_e, grid_j] = k
 
 
+@requires_model_fields("jnt_stiffness")
+def randomize_bends(env, env_ids: torch.Tensor | None, bends: tuple = (), share: float = 0.0, scale=(1.0, 1.0),
+                    structure: dict | None = None, hip_parts=("hip_pitch", "hip_roll"), asset_name: str = "robot") -> None:
+    """Where the hip gives this episode (2026-12-01; runs after randomize_springs, which it overrides for the hip):
+    a share of the episodes at the yaw horn's bend hinges (passive_*_bend<i>, k x a log-uniform draw in scale, one draw per
+    episode for both axes and both legs) with the hip pitch / hip roll structure springs stiff (x BEND_STIFF, the CPU screen's
+    A plants have none); the others keep randomize_springs' structure draw and have the bends stiff."""
+    asset = env.scene[asset_name]
+    if env_ids is None:
+        env_ids = torch.arange(env.num_envs, device=env.device)
+    names = list(asset.joint_names)
+    n = len(env_ids)
+    bend_ep = torch.rand(n, device=env.device) < share
+    lo, hi = math.log(scale[0]), math.log(scale[1])
+    f = torch.exp(lo + (hi - lo) * torch.rand(n, device=env.device))
+    e = env_ids.to(env.device).long()
+    for i, name in enumerate(names):
+        jnt = int(asset.indexing.joint_ids[i])
+        if "_bend" in name:
+            k = float(bends[int(name[-1])][2])
+            env.sim.model.jnt_stiffness[e, jnt] = torch.where(bend_ep, k * f, torch.full_like(f, k * v14_robot.BEND_STIFF))
+        elif name.endswith("_structure") and structure and any(p in name for p in hip_parts):
+            k = float(next(v for p, v in structure.items() if p in name)[0])
+            cur = env.sim.model.jnt_stiffness[e, jnt]
+            env.sim.model.jnt_stiffness[e, jnt] = torch.where(bend_ep, torch.full_like(cur, k * v14_robot.BEND_STIFF), cur)
+
+
 def base_ang_vel_noisy(env, max_angle_deg: float = 6.0, sigma_max: float = GYRO_SIGMA_MAX,
                        gyro_split: float | None = None, command_threshold: float = 0.01,
                        asset_cfg: SceneEntityCfg = SceneEntityCfg("robot")) -> torch.Tensor:
@@ -279,6 +306,82 @@ def neck_hold(env, std: float = 0.5, asset_cfg: SceneEntityCfg = SceneEntityCfg(
     return torch.exp(-(err / std) ** 2).mean(dim=-1)
 
 
+def trunk_pitch(env, std: float, asset_cfg: SceneEntityCfg = SceneEntityCfg("robot", body_names=("trunk",))) -> torch.Tensor:
+    """exp(-(pitch / std)^2) of the trunk's true pitch (nose down +), roll left out. microduck's `upright` charges roll and
+    pitch together, and our policies step with a large side rock (roll sd 9-11 deg), so raising it would also cut that.
+    Added 2026-11-25: on the stiffer (reinforced) hip w1@2899 walks leaning +6.7 deg in sim, the robot +8.5 and falls forward;
+    the robot walked its full 5 s only once made to lean back 2 deg."""
+    asset = env.scene[asset_cfg.name]
+    q = asset.data.body_link_quat_w[:, asset_cfg.body_ids, :].squeeze(1)
+    fwd = quat_apply(q, torch.tensor([1.0, 0.0, 0.0], device=q.device).expand(q.shape[0], 3))
+    pitch = torch.asin(torch.clamp(-fwd[:, 2], -1.0, 1.0))
+    return torch.exp(-(pitch / std) ** 2)
+
+
+def progress(env, command_name: str = "twist", min_speed: float = 0.05,
+             asset_cfg: SceneEntityCfg = SceneEntityCfg("robot")) -> torch.Tensor:
+    """The share of the commanded planar speed achieved along the command's direction, clipped to [-1, 1]; 0 for commands
+    slower than min_speed (standing). Linear, so it pulls everywhere: track_linear_velocity's Gaussian (std^2 0.05) is nearly
+    flat for a policy at 0.03 m/s under a 0.15-0.3 command, and the air-time reward pays stepping in place as much as walking
+    (docs/results/2026-11-26-why-slow.md sections 7-8). Added 2026-11-26."""
+    asset = env.scene[asset_cfg.name]
+    cmd = env.command_manager.get_command(command_name)[:, :2]
+    speed = torch.linalg.norm(cmd, dim=1)
+    along = torch.sum(asset.data.root_link_lin_vel_b[:, :2] * cmd, dim=1) / torch.clamp(speed, min=1e-6)
+    share = torch.clamp(along / torch.clamp(speed, min=min_speed), -1.0, 1.0)
+    return torch.where(speed > min_speed, share, torch.zeros_like(share))
+
+
+DRIVE_RANGE_SCALE = 0.95   # scripts/run_biped.model_joints: the firmware's drive range is the model's joint range x 0.95
+
+
+def drive_ranges(model_dir: Path | None = None) -> dict[str, tuple[float, float]]:
+    """Joint -> (lo, hi) rad the firmware clamps position targets to (firmware/src/biped_safety.cpp, DriveLo/DriveHi; the host
+    sends the model's joint range x 0.95, narrowed further by the calibration where that is tighter)."""
+    import mujoco
+    m = mujoco.MjModel.from_xml_path(str(Path(model_dir or v14_robot.MODEL_DIR) / "robot.xml"))
+    return {j: tuple(float(x) * DRIVE_RANGE_SCALE for x in m.jnt_range[m.joint(j).id]) for j in JOINTS}
+
+
+def target_excess(env, action_name: str = "joint_pos") -> torch.Tensor:
+    """Sum over joints of how far the unclamped position target lies outside the clamp, rad. Beyond the clamp every sampled
+    action gives the same target, so exploration has no effect there and PPO gets no gradient back; this term supplies one.
+    (2026-11-26: ssB/ssF held the seated knee target at -8.5 rad against a -2.4 stop, docs/results/2026-11-26-sitstand-velstand.md.)"""
+    term = env.action_manager.get_term(action_name)
+    target = term.raw_action * term._scale + term._offset
+    lo, hi = term._clip[..., 0], term._clip[..., 1]
+    return (torch.relu(lo - target) + torch.relu(target - hi)).sum(dim=1)
+
+
+def clamp_targets(cfg: ManagerBasedRlEnvCfg, excess_weight: float = 1.0, model_dir: Path | None = None) -> None:
+    """Clamp position targets to the firmware's drive range, as the robot does, and penalise the unclamped excess (L1, rad).
+    model_dir: the robot's (v14_robot.Plant.model_dir); the joint ranges of v14 and v16 are the same."""
+    cfg.actions["joint_pos"].clip = {f"^{j}$": r for j, r in drive_ranges(model_dir).items()}
+    if excess_weight > 0.0:
+        cfg.rewards["target_excess"] = RewardTermCfg(func=target_excess, weight=-excess_weight)
+
+
+def head_mass_nominal(pl: "v14_robot.Plant") -> float:
+    """kg of the fused "neck" body (all the neck axis carries) as the plant builds it."""
+    table = v14_robot._composite(__import__("mujoco").MjModel.from_xml_path(str(pl.model_dir / "robot.xml")), True, pl.measured)
+    return float(table["neck"][0])
+
+
+def add_head_randomization(e: dict, pl: "v14_robot.Plant", head_mass: tuple[float, float] | None, head_com: float) -> None:
+    """The limbs' +-10 % mass, and the head's: within head_mass (kg) if given, else the limbs' range; its CoM +-head_com per reset."""
+    limbs = (".*hip_yaw", ".*hip_roll", ".*thigh", ".*shank", ".*foot") + (() if head_mass else ("neck",))
+    e["randomize_limb_mass"] = EventTermCfg(func=dr.pseudo_inertia, mode="startup", params={
+        "asset_cfg": SceneEntityCfg("robot", body_names=limbs), "alpha_range": tuple(math.log(s) / 2.0 for s in LIMB_MASS_SCALE)})
+    if head_mass:
+        nominal = head_mass_nominal(pl)
+        e["randomize_head_mass"] = EventTermCfg(func=dr.pseudo_inertia, mode="startup", params={
+            "asset_cfg": SceneEntityCfg("robot", body_names=("neck",)),
+            "alpha_range": tuple(math.log(x / nominal) / 2.0 for x in head_mass)})
+    if head_com > 0.0:
+        e["randomize_head_com"] = EventTermCfg(func=dr.body_ipos, mode="reset", params={
+            "asset_cfg": SceneEntityCfg("robot", body_names=("neck",)), "operation": "add", "ranges": (-head_com, head_com)})
+
+
 def make_v14_env_cfg(play: bool = False, with_play_joints: bool = True, air_min: float = 0.125,
                      air_weight: float = 3.0, collapse_action_rate: bool = True, ang_var: float = 0.5, lin_var: float = 0.1,
                      plant: "str | v14_robot.Plant" = "fit", *, push_x: float | None = None, push_y: float | None = None,
@@ -286,14 +389,27 @@ def make_v14_env_cfg(play: bool = False, with_play_joints: bool = True, air_min:
                      hiproll_torque: tuple[float, float] | None = None, tilt_pitch: tuple[float, float] | None = None,
                      tilt_roll: float = 0.0, tilt_rate: float = 0.0, gyro_split: float | None = None,
                      anchor: Path | None = None, anchor_weight: tuple[float, float] = (1.0, 0.2),
-                     anchor_steps: int = 1) -> ManagerBasedRlEnvCfg:
-    """plant: v14_robot.plant, "fit" (md_v14_p5 and before) or "measured" (the CPU env's configs/robot_v14_md_p8000.yaml), or a Plant."""
+                     anchor_steps: int = 1, pitch_weight: float = 0.0, pitch_std: float = 0.1,
+                     lin_weight: float | None = None, progress_weight: float = 0.0,
+                     cmd_x: tuple[float, float] | None = None, base=None, sit_collisions: bool = False,
+                     min_trunk_z: float | None = None, neck_std: float = 0.5, head_mass: tuple[float, float] | None = None,
+                     head_com: float = 0.0, air_max: float | None = None,
+                     foot_height: float | None = None) -> ManagerBasedRlEnvCfg:
+    """plant: v14_robot.plant, "fit" (md_v14_p5 and before) or "measured" (the CPU env's configs/robot_v14_md_p8000.yaml), "v16", or a
+    Plant (its default_pose is what actions and observations are relative to). neck_std: neck_hold's std, rad (microduck's head pose
+    reward is tighter). head_mass: kg range for everything the neck axis carries (the fused "neck" body), drawn once per env around
+    the plant's nominal; head_com: +-m added to that body's CoM per axis at every reset (microduck's randomize_head_com, 2026-11-30
+    for v16's unweighed head). air_max: air_time's upper end, s (None: microduck's 0.300); foot_height: foot_clearance's and
+    foot_swing_height's target_height, m (None: microduck's 0.02). Both 2026-12-08, for the short-step line."""
     pl = v14_robot.as_plant(plant)
-    cfg = make_microduck_velocity_env_cfg(play=play, rough=False)
+    # base: a microduck env built on its velocity recipe (v14_velstand_env passes its velstand); sit_collisions: the trunk, head,
+    # thighs and shanks touch the floor too; min_trunk_z: the too_low termination (MIN_TRUNK_Z; velstand has none, falls are
+    # what it trains on).
+    cfg = (base or make_microduck_velocity_env_cfg)(play=play, rough=False)
     action_rate_stages = cfg.curriculum["action_rate_weight"].params["weight_stages"]
 
     # ---- robot
-    cfg.scene.entities = {"robot": v14_robot.make_robot_cfg(play=with_play_joints, plant_name=pl)}
+    cfg.scene.entities = {"robot": v14_robot.make_robot_cfg(play=with_play_joints, plant_name=pl, sit_collisions=sit_collisions)}
     cfg.scene.sensors = tuple(s for s in cfg.scene.sensors if s.name != "self_collision")
     cfg.viewer.body_name = "trunk"
 
@@ -305,20 +421,32 @@ def make_v14_env_cfg(play: bool = False, with_play_joints: bool = True, air_min:
     r["dof_pos_limits"].params["asset_cfg"] = SceneEntityCfg("robot", joint_names=SERVO_JOINTS)
     for name in ("self_collisions", "head_pose_tracking", "head_pose_bias", "body_pose_tracking"):
         r.pop(name, None)
-    r["neck_hold"] = RewardTermCfg(func=neck_hold, weight=2.0, params={"std": 0.5})
+    r["neck_hold"] = RewardTermCfg(func=neck_hold, weight=2.0, params={"std": neck_std})
     r["track_angular_velocity"].params["std"] = math.sqrt(ang_var)
     r["track_linear_velocity"].params["std"] = math.sqrt(lin_var)
+    if lin_weight is not None:
+        r["track_linear_velocity"].weight = lin_weight
+    if progress_weight > 0.0:
+        r["progress"] = RewardTermCfg(func=progress, weight=progress_weight, params={"command_name": "twist"})
     r["air_time"].weight = air_weight
     r["air_time"].params["threshold_min"] = air_min
+    if air_max is not None:
+        r["air_time"].params["threshold_max"] = air_max
+    if foot_height is not None:
+        for name in ("foot_clearance", "foot_swing_height"):
+            r[name].params["target_height"] = foot_height
     if anchor is not None:
         r["pitch_anchor"] = RewardTermCfg(func=PitchAnchor, weight=anchor_weight[0], params={
             "policy": anchor, "weight_end": anchor_weight[1] / anchor_weight[0], "decay_steps": anchor_steps})
+    if pitch_weight > 0.0:
+        r["trunk_pitch"] = RewardTermCfg(func=trunk_pitch, weight=pitch_weight, params={
+            "std": pitch_std, "asset_cfg": SceneEntityCfg("robot", body_names=("trunk",))})
 
     # ---- commands: no head or body pose to command
     for name in ("head_pose", "body_pose"):
         cfg.commands.pop(name)
     twist = cfg.commands["twist"]
-    twist.ranges.lin_vel_x, twist.ranges.lin_vel_y, twist.ranges.ang_vel_z = COMMAND_LIN_X, COMMAND_LIN_Y, COMMAND_ANG_Z
+    twist.ranges.lin_vel_x, twist.ranges.lin_vel_y, twist.ranges.ang_vel_z = cmd_x or COMMAND_LIN_X, COMMAND_LIN_Y, COMMAND_ANG_Z
 
     # ---- observations: 42, base_ang_vel, projected_gravity, joint_pos, joint_vel, actions, command
     for group in ("actor", "critic"):
@@ -341,7 +469,8 @@ def make_v14_env_cfg(play: bool = False, with_play_joints: bool = True, air_min:
     e = cfg.events
     for name in ("expand_bam_friction_fields", "randomize_head_com", "randomize_joint_friction"):
         e.pop(name, None)
-    e["reset_base"].params["pose_range"]["z"] = (v14_robot.TRUNK_Z + 0.0005, v14_robot.TRUNK_Z + 0.0105)
+    tz = v14_robot.trunk_z(pl)
+    e["reset_base"].params["pose_range"]["z"] = (tz + 0.0005, tz + 0.0105)
     if tilt_pitch is not None or tilt_roll or tilt_rate:
         e["reset_tilt_on_soles"] = EventTermCfg(func=reset_tilt_on_soles, mode="reset", params={
             "asset_cfg": SceneEntityCfg("robot", geom_names=FOOT_SOLES),
@@ -363,9 +492,7 @@ def make_v14_env_cfg(play: bool = False, with_play_joints: bool = True, air_min:
         cfg.curriculum.pop("com_range", None)
     e["randomize_mass_inertia"].params["asset_cfg"] = SceneEntityCfg("robot", body_names=("trunk",))
     e["randomize_mass_inertia"].params["alpha_range"] = tuple(math.log(s) / 2.0 for s in TRUNK_MASS_SCALE)
-    e["randomize_limb_mass"] = EventTermCfg(func=dr.pseudo_inertia, mode="startup", params={
-        "asset_cfg": SceneEntityCfg("robot", body_names=(".*hip_yaw", ".*hip_roll", ".*thigh", ".*shank", ".*foot", "neck")),
-        "alpha_range": tuple(math.log(s) / 2.0 for s in LIMB_MASS_SCALE)})
+    add_head_randomization(e, pl, head_mass, head_com)
     servos = SceneEntityCfg("robot", joint_names=SERVO_JOINTS)
     e["randomize_armature"].params.update(asset_cfg=servos, ranges=ARMATURE_SCALE)
     e["randomize_frictionloss"] = EventTermCfg(func=dr.joint_friction, mode="reset", params={"asset_cfg": servos, "operation": "scale", "ranges": FRICTIONLOSS_SCALE})
@@ -383,11 +510,16 @@ def make_v14_env_cfg(play: bool = False, with_play_joints: bool = True, air_min:
         e["randomize_springs"] = EventTermCfg(func=randomize_springs, mode="reset", params={
             "gear_k": pl.play_stiffness, "structure": pl.structure,
             "structure_scale": {p: pl.structure_scale_part.get(p, pl.structure_scale) for p in pl.structure} if pl.structure_scale_part else pl.structure_scale})
+    if pl.bends:
+        e["randomize_bends"] = EventTermCfg(func=randomize_bends, mode="reset", params={
+            "bends": pl.bends, "share": pl.bend_share, "scale": pl.bend_scale, "structure": pl.structure})
     if pl.counts_per_rad > 0:
         e["redraw_grid"] = EventTermCfg(func=v14_servo.redraw_grid, mode="reset", params={})
 
     # ---- terminations
-    cfg.terminations["too_low"] = TerminationTermCfg(func=mdp.root_height_below_minimum, params={"minimum_height": MIN_TRUNK_Z})
+    if base is None or min_trunk_z is not None:
+        cfg.terminations["too_low"] = TerminationTermCfg(func=mdp.root_height_below_minimum,
+                                                         params={"minimum_height": MIN_TRUNK_Z if min_trunk_z is None else min_trunk_z})
 
     # ---- curricula: the policy comes from a finished run, so its curricula stand at their final stages (microduck's rule
     # for a warm start, velstand's _collapse_curricula_to_final). The head's are gone with the head.

@@ -1,8 +1,9 @@
 # Name, Type, SubType, Offset, Size
+# 2026-11-30 (WiFi firmware): the unused 2.4 MB spiffs and the 1 MB mdlog are one 3.4 MB mdlog, a ring of run
+# records (firmware/src/md_run_log.h). Changing this table needs a USB flash (OTA does not rewrite it).
 nvs,      data, nvs,     0x9000,   0x5000
 otadata,  data, ota,     0xe000,   0x2000
 app0,     app,  ota_0,   0x10000,  0x640000
 app1,     app,  ota_1,   0x650000, 0x640000
-spiffs,   data, spiffs,  0xc90000, 0x260000
-mdlog,    data, 0x40,    0xef0000, 0x100000
+mdlog,    data, 0x40,    0xc90000, 0x360000
 coredump, data, coredump,0xff0000, 0x10000

@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Download the latest saved ESP32 run as JSONL without taking over control."""
+"""Download the latest saved ESP32 run over USB (READ_RUN_LOG) as JSONL without taking over control.
+
+Over WiFi: scripts/ostrbot_wifi.py logs get (every stored run, not just the newest). Reading flash directly:
+scripts/read_md_flash_log.py. The newest run counts as downloaded on the board afterwards.
+"""
 
 from __future__ import annotations
 
@@ -39,7 +43,7 @@ def download(port) -> tuple[bytes, bool]:
             if len(header) != 12:
                 raise TransferError("Incomplete log header")
             length, crc, flags = struct.unpack("<III", header)
-            if not 0 < length <= 512 * 1024 - 4096:
+            if not 0 < length <= 255 * 4096:   # firmware/src/md_run_log.h kCapacity
                 raise TransferError(f"Invalid log length: {length}")
             port.timeout = 45.0
             data = port.read(length)

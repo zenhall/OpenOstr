@@ -9,6 +9,7 @@
 // Keep the IMU still for the first second (gyro bias). Keys on the monitor:
 //   c  re-measure gyro bias (keep still)
 //   z  zero yaw (roll/pitch re-taken from gravity)
+//   i  print the header, WHO_AM_I and die temperature again
 
 #include <Arduino.h>
 #include <math.h>
@@ -109,12 +110,31 @@ bool CalibrateBias() {
   return true;
 }
 
+void PrintHeader() {
+  Serial.printf("# imu_euler: LSM6DSV16X on SPI  SCK=%d MOSI=%d MISO=%d CS=%d  %lu Hz\n",
+                kImuSckPin, kImuMosiPin, kImuMisoPin, kImuCsPin,
+                static_cast<unsigned long>(kImuSpiHz));
+#ifdef BOARD_HAS_PSRAM
+  Serial.printf("# PSRAM %lu bytes (%s)\n", static_cast<unsigned long>(ESP.getPsramSize()),
+                psramFound() ? "found" : "NOT found");
+#endif
+}
+
+void PrintImuInfo() {
+  const uint8_t who = g_imu.ReadWhoAmI();
+  Serial.printf("# WHO_AM_I 0x%02X %s, 240 Hz, +-4 g, +-2000 dps, die %.1f C\n", who,
+                who == Lsm6dsv16x::kWhoAmI ? "ok" : "MISMATCH", g_imu.ReadTemperatureC());
+}
+
 void HandleKeys() {
   while (Serial.available() > 0) {
     const int c = Serial.read();
     if (c == 'c') {
       while (!CalibrateBias()) {
       }
+    } else if (c == 'i') {  // header again: on native USB the boot lines are lost while the port re-enumerates
+      PrintHeader();
+      PrintImuInfo();
     } else if (c == 'z') {
       g_filter.InitFromAccel(g_last.accel_g);
       Serial.println("# yaw zeroed");
@@ -128,9 +148,7 @@ void setup() {
   Serial.begin(kUsbBaud);
   delay(200);
   Serial.println();
-  Serial.printf("# imu_euler: LSM6DSV16X on SPI  SCK=%d MOSI=%d MISO=%d CS=%d  %lu Hz\n",
-                kImuSckPin, kImuMosiPin, kImuMisoPin, kImuCsPin,
-                static_cast<unsigned long>(kImuSpiHz));
+  PrintHeader();
 
   // Keep retrying, so a wire can be fixed without re-flashing.
   while (!g_imu.Begin(kImuSckPin, kImuMisoPin, kImuMosiPin, kImuCsPin, kImuSpiHz)) {
@@ -141,8 +159,7 @@ void setup() {
     }
     delay(1000);
   }
-  Serial.printf("# WHO_AM_I 0x%02X ok, 240 Hz, +-4 g, +-2000 dps, die %.1f C\n",
-                g_imu.who_am_i(), g_imu.ReadTemperatureC());
+  PrintImuInfo();
 
   DiscardSettling();
   while (!CalibrateBias()) {

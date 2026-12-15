@@ -591,6 +591,42 @@ void TestBipedPolicyFramesMatchGolden() {
   CHECK_EQ(decoder.stats().type_errors, 1);
 }
 
+void TestModeAndNetConfigFramesMatchGolden() {
+  g_case = "BIPED_MODE and NET_CONFIG: encode like Python; NET_CONFIG decodes, BIPED_MODE is outbound";
+  uint8_t buf[kMaxFrameSize];
+  size_t n = EncodeBipedMode(golden::MakeBipedMode(), buf, sizeof(buf));
+  CHECK_EQ(n, kBipedModeFrameSize);
+  CHECK(BytesEqual(buf, n, golden::kBipedModeBytes, sizeof(golden::kBipedModeBytes)));
+  CHECK_EQ(EncodeBipedMode(golden::MakeBipedMode(), buf, kBipedModeFrameSize - 1), 0);
+  n = EncodeNetConfig(golden::MakeNetConfig(), buf, sizeof(buf));
+  CHECK_EQ(n, kNetConfigFrameSize);
+  CHECK(BytesEqual(buf, n, golden::kNetConfigBytes, sizeof(golden::kNetConfigBytes)));
+  FrameDecoder decoder;
+  decoder.Feed(golden::kBipedModeBytes, sizeof(golden::kBipedModeBytes));
+  decoder.Feed(golden::kNetConfigBytes, sizeof(golden::kNetConfigBytes));
+  Incoming frame;
+  CHECK(decoder.Next(&frame));
+  CHECK(frame.type == MsgType::kNetConfig);
+  const NetConfigFrame want = golden::MakeNetConfig();
+  CHECK_EQ(frame.net_config.seq, want.seq);
+  CHECK_EQ(frame.net_config.key, want.key);
+  CHECK_EQ(frame.net_config.len, want.len);
+  CHECK(memcmp(frame.net_config.value, want.value, want.len) == 0);
+  CHECK(!decoder.Next(&frame));
+  CHECK_EQ(decoder.stats().type_errors, 1);
+  // A length byte past the value field is a payload error, not a read past the buffer.
+  uint8_t bad[kNetConfigFrameSize];
+  memcpy(bad, golden::kNetConfigBytes, sizeof(bad));
+  bad[kHeaderSize + 5] = kNetConfigValueMax + 1;
+  const uint16_t crc = Crc16Ccitt(bad + 2, kHeaderSize - 2 + kNetConfigPayloadSize);
+  bad[kHeaderSize + kNetConfigPayloadSize] = static_cast<uint8_t>(crc & 0xFF);
+  bad[kHeaderSize + kNetConfigPayloadSize + 1] = static_cast<uint8_t>(crc >> 8);
+  FrameDecoder d2;
+  d2.Feed(bad, sizeof(bad));
+  CHECK(!d2.Next(&frame));
+  CHECK_EQ(d2.stats().payload_errors, 1);
+}
+
 void TestBipedDecodeGoldenGains() {
   g_case = "the decoder reads the golden BIPED_GAINS; a servo gains frame is the ESP32's own";
   FrameDecoder decoder;
@@ -986,6 +1022,52 @@ void TestBipedTiltFaults() {
   s.gravity[2] = -cosf(a50);
   safety.OnSample(s, 31000);
   CHECK_EQ(safety.fault(), static_cast<int>(Fault::kTilt));
+}
+
+void TestBipedRunLimits() {
+  g_case = "biped run limits: recovery runs drop the tilt check and widen the measured margin; defaults otherwise";
+  // Limits 400..624 (range 224): startup-ramp bounds 288..736, margin 160 -> a joint at 850 is inside.
+  BipedSafety safety{BipedSafetyConfig()};
+  safety.Begin(1000, 1);
+  safety.OnSample(BipedGood(1000), 1000);
+  safety.RecordStateFrame(1, 1000);
+  safety.OnLimits(Limits());
+  CHECK(safety.run_limits().tilt_check && !safety.run_limits().expanded_margin);
+  BipedRunLimits run;
+  run.tilt_check = false;
+  run.expanded_margin = true;
+  CHECK(safety.SetRunLimits(run) == AckCode::kOk);
+  CHECK(safety.OnCommand(Cmd(Command::kArm), 1000) == AckCode::kOk);
+  CHECK(safety.SetRunLimits(BipedRunLimits()) == AckCode::kRejectedArmed);
+  BipedSample s = BipedGood(21000);
+  const float a120 = 120.0f * kDeg;  // rolled onto its back: no tilt fault
+  s.gravity[0] = sinf(a120);
+  s.gravity[2] = -cosf(a120);
+  s.pos[3] = 850;
+  safety.OnSample(s, 21000);
+  CHECK(safety.mode() == Mode::kArmed);
+  CHECK(safety.tilt_cos_from_arm() < -0.4f);
+  s = BipedGood(41000);
+  s.pos[3] = 900;  // past 736 + 160
+  safety.OnSample(s, 41000);
+  CHECK_EQ(safety.fault(), static_cast<int>(Fault::kJointLimit));
+  // Targets still clamp to the normal limits (no startup ramp asked for).
+  BipedSafety clamp{BipedSafetyConfig()};
+  clamp.Begin(1000, 1);
+  clamp.OnSample(BipedGood(1000), 1000);
+  clamp.RecordStateFrame(1, 1000);
+  clamp.OnLimits(Limits());
+  clamp.SetRunLimits(run);
+  clamp.OnCommand(Cmd(Command::kArm), 1000);
+  clamp.OnAction(BAct(1, 1, 700), 51000);  // 50 ms of slew: 200 counts, past 624
+  CHECK_EQ(clamp.targets()[0], 624);
+  // A new BIPED_LIMITS or HELLO restores the default.
+  clamp.OnCommand(Cmd(Command::kDisarm), 3000);
+  clamp.OnLimits(Limits());
+  CHECK(clamp.run_limits().tilt_check && !clamp.run_limits().expanded_margin);
+  clamp.SetRunLimits(run);
+  clamp.OnCommand(Cmd(Command::kHello), 4000);
+  CHECK(clamp.run_limits().tilt_check);
 }
 
 void TestBipedFaultsOnlyWhenArmedAndLatch() {
@@ -1609,6 +1691,7 @@ int main() {
   TestBipedDecodeGolden();
   TestBipedDecodeGoldenGains();
   TestBipedPolicyFramesMatchGolden();
+  TestModeAndNetConfigFramesMatchGolden();
   TestBipedBootsDisarmed();
   TestBipedArmNeedsLimitsAndSensors();
   TestBipedArmRefusedOutsideLimits();
@@ -1624,6 +1707,7 @@ int main() {
   TestBipedImuLoss();
   TestBipedJointPastMarginFaults();
   TestBipedTiltFaults();
+  TestBipedRunLimits();
   TestBipedFaultsOnlyWhenArmedAndLatch();
   TestBipedStallFaults();
   TestBipedStallRuleOffByDefault();

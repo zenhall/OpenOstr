@@ -149,3 +149,36 @@ def check(onnx_path: Path, n: int = 256, seed: int = 0) -> float:
 
 if __name__ == "__main__":
     print(f"max difference on random observations: {check(Path(sys.argv[1])):.3g} rad")
+
+
+# The actor's 42 inputs: gyro 3, gravity 3, joint_pos (q - default) 11, joint_vel 11, last action 11, command 3.
+OBS_JOINT_POS = slice(6, 17)
+OBS_LAST_ACTION = slice(28, 39)
+
+
+def scale_output(actor_sd: dict, k: float) -> dict:
+    """The actor with its whole output (the action, so its feedback gain too) times k: the last layer's weight and bias x k
+    (2026-12-08: on the P 16000 plant the standing rock goes away at x0.5 in the CPU screen and is back at x0.65). The last-action
+    input then reads the scaled action, as when the output is scaled outside the network; the normalizer is left alone, so the
+    exported policy and the robot's action scale stay as they are."""
+    out = {name: v.clone() for name, v in actor_sd.items()}
+    out["mlp.6.weight"] *= k
+    out["mlp.6.bias"] *= k
+    return out
+
+
+def pose_surgery(actor_sd: dict, old_pose, new_pose) -> dict:
+    """An actor trained around old_pose, rewritten for new_pose so that it gives the same joint targets for the same robot state
+    (2026-11-30, v16's default-pose candidates). With d = new - old: joint_pos inputs read q - new = (q - old) - d and the last
+    action is a - d, so both normalizer means move by -d; the output's bias moves by -d so that new + a' = old + a. Exact as long
+    as the normalizer is frozen; training then pulls the policy towards whatever the rewards (pose, neck_hold) pay around new."""
+    import torch
+    out = {k: v.clone() for k, v in actor_sd.items()}
+    d = torch.as_tensor(np.asarray(new_pose, dtype=np.float64) - np.asarray(old_pose, dtype=np.float64),
+                        dtype=out["mlp.6.bias"].dtype, device=out["mlp.6.bias"].device)
+    mean = out["obs_normalizer._mean"]
+    flat = mean.view(-1)
+    flat[OBS_JOINT_POS] -= d
+    flat[OBS_LAST_ACTION] -= d
+    out["mlp.6.bias"] -= d
+    return out

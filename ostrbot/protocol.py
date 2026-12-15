@@ -70,6 +70,8 @@ class MsgType(IntEnum):
     BIPED_POLICY_SETUP = 0x0C  # Mac -> ESP32, biped_onboard: the calibration the on-board policy needs, per session
     BIPED_POLICY_CMD = 0x0D    # Mac -> ESP32, biped_onboard: run/stop/shadow and the velocity command, every cycle
     BIPED_POLICY = 0x0E        # ESP32 -> Mac, biped_onboard: the on-board policy's observation and action of one cycle
+    BIPED_MODE = 0x0F          # ESP32 -> Mac, biped_onboard: the run mode / active policy changed (also in the run log)
+    NET_CONFIG = 0x10          # Mac -> ESP32, biped_onboard: one WiFi/auth setting into NVS (scripts/wifi_provision.py)
 
 
 class Mode(IntEnum):
@@ -209,6 +211,11 @@ _BIPED_POLICY_STRUCT = struct.Struct(f"<IIBBHH{MD_OBS}f{MD_JOINTS}f")
 BIPED_POLICY_SETUP_PAYLOAD_SIZE = _BIPED_POLICY_SETUP_STRUCT.size  # 114
 BIPED_POLICY_CMD_PAYLOAD_SIZE = _BIPED_POLICY_CMD_STRUCT.size      # 17
 BIPED_POLICY_PAYLOAD_SIZE = _BIPED_POLICY_STRUCT.size              # 226
+_BIPED_MODE_STRUCT = struct.Struct("<IIBBBBIffHB")
+BIPED_MODE_PAYLOAD_SIZE = _BIPED_MODE_STRUCT.size                  # 27
+NET_CONFIG_VALUE_MAX = 64
+_NET_CONFIG_STRUCT = struct.Struct(f"<IBB{NET_CONFIG_VALUE_MAX}s")
+NET_CONFIG_PAYLOAD_SIZE = _NET_CONFIG_STRUCT.size                  # 70
 assert BIPED_POLICY_PAYLOAD_SIZE <= MAX_PAYLOAD
 assert BIPED_STATE_PAYLOAD_SIZE + FRAME_OVERHEAD <= BIPED_STATE_FRAME_MAX
 assert BIPED_ACTION_PAYLOAD_SIZE + FRAME_OVERHEAD <= BIPED_ACTION_FRAME_MAX
@@ -869,6 +876,97 @@ class BipedPolicyFrame:
         return encode_frame(MsgType.BIPED_POLICY, self.to_payload())
 
 
+class RunKind(IntEnum):
+    """BIPED_MODE.run: what the board is running on its own (firmware/src/md_modes.h)."""
+    NONE = 0
+    WALK = 1      # A: ramp, stand, walk (vx, wz, duration), stand
+    GETUP = 2     # B alone (from face-down), then A standing once upright
+    TOPRONE = 3   # C alone (from any fallen pose to face-down), then torque off
+    RECOVER = 4   # A walking; on a fall C -> B -> A (runs/diag_1130_v16/chain.py)
+    POSE = 5      # no policy: ramp to A's default pose and hold it (static measurements)
+
+
+class PolicyRole(IntEnum):
+    NONE = 0
+    A = 1
+    B = 2
+    C = 3
+
+
+class RunSource(IntEnum):
+    BOOT = 0
+    WIFI = 1
+    USB = 2
+
+
+@dataclass(frozen=True)
+class BipedModeFrame:
+    """ESP32 -> Mac, biped_onboard: sent (and stored in the run log) whenever the run, its phase or the active policy
+    changes. `seq`: the BIPED_STATE it follows; `phase`/`reason`: firmware/src/md_modes.h MdPhase / MdReason."""
+
+    seq: int
+    t_us: int
+    run: int
+    phase: int
+    role: int
+    reason: int
+    policy_id: int
+    vx: float
+    wz: float
+    duration_ms: int
+    source: int
+
+    def to_payload(self) -> bytes:
+        return _BIPED_MODE_STRUCT.pack(self.seq & 0xFFFFFFFF, self.t_us & 0xFFFFFFFF, self.run, self.phase, self.role,
+                                       self.reason, self.policy_id & 0xFFFFFFFF, self.vx, self.wz,
+                                       min(int(self.duration_ms), 0xFFFF), self.source)
+
+    @classmethod
+    def from_payload(cls, payload: bytes) -> "BipedModeFrame":
+        _expect("biped mode", payload, BIPED_MODE_PAYLOAD_SIZE)
+        return cls(*_BIPED_MODE_STRUCT.unpack(payload))
+
+    def encode(self) -> bytes:
+        return encode_frame(MsgType.BIPED_MODE, self.to_payload())
+
+
+class NetKey(IntEnum):
+    """NET_CONFIG.key. Values are stored in the board's NVS (namespace "ostrnet") and never sent back."""
+    ERASE = 0      # forget every network setting
+    SSID = 1
+    PASSWORD = 2
+    TOKEN = 3      # 32 bytes, the HMAC key of every authenticated WiFi request
+    HOSTNAME = 4   # mDNS name, default "ostrbot"
+    AP_PASSWORD = 5
+    WIFI_MODE = 6  # "sta+ap" (default), "sta", "ap", "off"
+    APPLY = 7      # restart the network task with the stored settings
+
+
+@dataclass(frozen=True)
+class NetConfigFrame:
+    """Mac -> ESP32, biped_onboard, disarmed only: one setting. ACK detail = the key."""
+
+    seq: int
+    key: int
+    value: bytes = b""
+
+    def to_payload(self) -> bytes:
+        if len(self.value) > NET_CONFIG_VALUE_MAX:
+            raise ProtocolError(f"net config value longer than {NET_CONFIG_VALUE_MAX} bytes")
+        return _NET_CONFIG_STRUCT.pack(self.seq & 0xFFFFFFFF, int(self.key), len(self.value), bytes(self.value))
+
+    @classmethod
+    def from_payload(cls, payload: bytes) -> "NetConfigFrame":
+        _expect("net config", payload, NET_CONFIG_PAYLOAD_SIZE)
+        seq, key, n, value = _NET_CONFIG_STRUCT.unpack(payload)
+        if n > NET_CONFIG_VALUE_MAX:
+            raise ProtocolError("net config length")
+        return cls(seq, key, value[:n])
+
+    def encode(self) -> bytes:
+        return encode_frame(MsgType.NET_CONFIG, self.to_payload())
+
+
 _PAYLOAD_PARSERS = {
     MsgType.STATE: StateFrame.from_payload,
     MsgType.ACTION: ActionFrame.from_payload,
@@ -884,6 +982,8 @@ _PAYLOAD_PARSERS = {
     MsgType.BIPED_POLICY_SETUP: BipedPolicySetupFrame.from_payload,
     MsgType.BIPED_POLICY_CMD: BipedPolicyCmdFrame.from_payload,
     MsgType.BIPED_POLICY: BipedPolicyFrame.from_payload,
+    MsgType.BIPED_MODE: BipedModeFrame.from_payload,
+    MsgType.NET_CONFIG: NetConfigFrame.from_payload,
 }
 
 # Union rather than `X | Y`: this module stays importable on a stock
@@ -891,7 +991,7 @@ _PAYLOAD_PARSERS = {
 Frame = Union[StateFrame, ActionFrame, CommandFrame, AckFrame, LogFrame,
               BipedStateFrame, BipedActionFrame, BipedLimitsFrame, BipedGainsFrame,
               BipedServoGainsFrame, BipedServoVelFrame, BipedPolicySetupFrame, BipedPolicyCmdFrame,
-              BipedPolicyFrame]
+              BipedPolicyFrame, BipedModeFrame, NetConfigFrame]
 
 
 def encode_frame(msg_type: MsgType, payload: bytes) -> bytes:

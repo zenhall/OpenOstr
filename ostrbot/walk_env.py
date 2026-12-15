@@ -350,6 +350,13 @@ class BipedRefWalkEnv(gym.Env):
 
         task = cfg["task"]
         self.gait = ReferenceGait(scene, GaitParams.from_config(cfg["gait"]))
+        # task.default_pose: the pose a free policy acts around instead of the gait's crouch (a policy's meta "default_pose",
+        # scripts/md_ft/train_md.py --default-pose, 2026-11-30); also the reset pose.
+        if task.get("default_pose") is not None:
+            pose = np.asarray(task["default_pose"], dtype=np.float64)
+            if pose.shape != self.gait.crouch.shape:
+                raise ValueError(f"task.default_pose: {pose.shape[0]} values for {self.gait.crouch.shape[0]} joints")
+            self.gait.crouch = pose.copy()
         self.period = self.gait.p.period
         # No reference (task.reference: false): the gait only keeps the clock and the
         # crouch pose; the policy's targets are that pose plus up to action_scale rad.

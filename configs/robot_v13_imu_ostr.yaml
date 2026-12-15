@@ -1,0 +1,16 @@
+# IMU chip axes -> trunk frame (x forward, y left, z up): v_trunk = R @ v_chip.
+# Written by scripts/run_biped.py imu; CAD nominal for the controller board v1 (upright PCB, chip x = trunk down, y = right, z = back), user 2026-12-10: mounting error < 2 deg, a calibration only adds error; the hand-held two-pose of 21:0x (2.48 deg from this) is in /tmp/ostr_port/robot_v13_imu_ostr_handheld.yaml.
+# hand-held two-pose 2026-12-10 21:0x (not used): [[0.03745, -0.00094, -0.9993], [-0.022, -0.99976, 0.00011],
+#   [-0.99906, 0.02198, -0.03746]]
+measured: true
+date: '2026-12-10'
+chip_to_trunk:
+- - 0.0
+  - 0.0
+  - -1.0
+- - 0.0
+  - -1.0
+  - 0.0
+- - -1.0
+  - 0.0
+  - 0.0

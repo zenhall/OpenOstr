@@ -42,6 +42,7 @@ uint16_t BipedSafety::OnHello(uint32_t now_us) {
   if (mode_ != Mode::kFault) mode_ = Mode::kDisarmed;
   limits_set_ = false;
   startup_ramp_ = false;
+  run_ = BipedRunLimits();
   drive_mask_ = hold_mask_ = 0;
   last_action_seq_ = 0;
   have_action_ = false;
@@ -136,8 +137,17 @@ AckCode BipedSafety::OnLimits(const BipedLimitsFrame& limits) {
   hold_rate_counts_s_ = static_cast<float>(limits.hold_rate_counts_s);
   tilt_cos_ = cosf(static_cast<float>(limits.tilt_limit_cdeg) * 0.01f * 0.017453292f);
   limits_set_ = true;
+  run_ = BipedRunLimits();
   return AckCode::kOk;
 }
+
+AckCode BipedSafety::SetRunLimits(const BipedRunLimits& run) {
+  if (mode_ == Mode::kArmed) return AckCode::kRejectedArmed;
+  run_ = run;
+  return AckCode::kOk;
+}
+
+float BipedSafety::tilt_cos_from_arm() const { return Dot3(gravity_, gravity_at_arm_); }
 
 AckCode BipedSafety::OnCommand(const CommandFrame& cmd, uint32_t now_us, bool startup_ramp) {
   switch (static_cast<Command>(cmd.command)) {
@@ -302,7 +312,7 @@ void BipedSafety::OnSample(const BipedSample& sample, uint32_t now_us) {
     // A held slot counts once it has arrived: on its way it is wherever ARM found it.
     if (Has(hold_mask_, j) && target_[j] != lo_[j]) continue;
     const int p = pos_[j];
-    const bool expanded = startup_ramp_ && Has(drive_mask_, j);
+    const bool expanded = (startup_ramp_ || run_.expanded_margin) && Has(drive_mask_, j);
     if (p < DriveLo(j, expanded) - cfg_.limit_margin_counts ||
         p > DriveHi(j, expanded) + cfg_.limit_margin_counts) {
       Fail(Fault::kJointLimit, static_cast<uint8_t>(j));
@@ -327,7 +337,7 @@ void BipedSafety::OnSample(const BipedSample& sample, uint32_t now_us) {
       return;
     }
   }
-  if (imu_valid_ && Dot3(gravity_, gravity_at_arm_) < tilt_cos_) {
+  if (run_.tilt_check && imu_valid_ && Dot3(gravity_, gravity_at_arm_) < tilt_cos_) {
     Fail(Fault::kTilt);
     return;
   }

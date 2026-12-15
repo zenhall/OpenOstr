@@ -294,7 +294,7 @@ class JointView:
             self._viewer = None
 
     def snapshot(self, path: Path, width: int = 800, height: int = 600,
-                 azimuth: float = 135.0, elevation: float = -18.0) -> Path:
+                 azimuth: float = 135.0, elevation: float = -18.0, distance: float = 3.2) -> Path:
         """Render the current state offscreen to a PNG."""
         from PIL import Image
 
@@ -306,7 +306,7 @@ class JointView:
         with mujoco.Renderer(self.m, height, width) as r:
             cam = mujoco.MjvCamera()
             cam.lookat[:] = self.center
-            cam.distance = 3.2 * self.size
+            cam.distance = distance * self.size
             cam.azimuth, cam.elevation = azimuth, elevation
             r.update_scene(d, cam)
             self.draw(r.scene, d, q, focus, note)

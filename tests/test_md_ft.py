@@ -3,6 +3,7 @@ frame, and that the old path doesn't see any of it. Runs in the repo's .venv; th
 (scripts/md_ft/smoke.py)."""
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -400,6 +401,26 @@ def test_the_p16000_plant_is_the_p8000_one_with_twice_the_kp():
         assert m.actuator("left_knee").gainprm[0] == pytest.approx(t16["left_knee"]["kp"])
 
 
+def test_the_v16_p16000_plant_is_the_v16_one_with_twice_the_kp():
+    """configs/robot_v16_md_p16000.yaml differs from the v16 p8000 config in kp only; the "v16_16" plant names it and P 16000."""
+    lo, hi = (yaml.safe_load((REPO / "configs" / f"robot_v16_md_p{p}.yaml").read_text()) for p in (8000, 16000))
+    assert hi["actuator"]["kp"] == pytest.approx(2 * lo["actuator"]["kp"])
+    for part, row in lo["actuator"]["joints"].items():
+        assert hi["actuator"]["joints"][part]["kp"] == pytest.approx(2 * row["kp"])
+        row["kp"] = hi["actuator"]["joints"][part]["kp"]
+    lo["actuator"]["kp"] = hi["actuator"]["kp"]
+    assert lo == hi
+    base, pl = v14_robot.plant("v16"), v14_robot.plant("v16_16")
+    assert dict(pl.gains) == {"p": 16000, "d": 600, "acc": 0, "dec": 0} and dict(base.gains) == v14_robot.SERVO_GAINS
+    assert pl.run_cfg == "configs/robot_v16_md_p16000.yaml" and base.run_cfg == "configs/robot_v16_md_p8000.yaml"
+    assert pl.model_dir == base.model_dir and pl.structure == base.structure and pl.counts_per_rad == base.counts_per_rad
+    assert pl.default_pose == base.default_pose
+    t8, t16 = v14_robot.servo_table(base.servo_cfg), v14_robot.servo_table(pl.servo_cfg)
+    for name in t8:
+        assert t16[name]["kp"] == pytest.approx(2 * t8[name]["kp"])
+        assert all(t16[name][k] == t8[name][k] for k in t8[name] if k != "kp")
+
+
 def test_train_md_widens_a_sagittal_spring():
     """--struct-scale sets one structure spring's range, next to --lateral-scale's, and refuses a part the plant doesn't have."""
     from types import SimpleNamespace
@@ -536,3 +557,160 @@ def test_run_md_in_the_simulator(tmp_path):
                         "--seconds", "0.5", "--stop-seconds", "0.1", "--yes", "--log", str(log)], capture_output=True, text=True, timeout=120, cwd=REPO)
     assert "DISARMED" in r.stdout, r.stdout + r.stderr
     assert log.exists() and log.with_suffix(".json").exists()
+
+
+def test_pose_surgery_gives_the_same_targets():
+    """warm_start.pose_surgery: the rewritten actor around the new pose gives the targets the old one gave around the old pose."""
+    import torch
+    rng = np.random.default_rng(1)
+    sd = {"obs_normalizer._mean": torch.tensor(rng.normal(0, 0.3, (1, 42))), "obs_normalizer._std": torch.tensor(rng.uniform(0.2, 1.0, (1, 42)))}
+    for k, (o, i) in {0: (64, 42), 2: (32, 64), 4: (16, 32), 6: (11, 16)}.items():
+        sd[f"mlp.{k}.weight"] = torch.tensor(rng.normal(0, 0.3, (o, i)))
+        sd[f"mlp.{k}.bias"] = torch.tensor(rng.normal(0, 0.1, o))
+    old = np.array([v14_robot.DEFAULT_POSE[j] for j in warm_start.JOINTS])
+    new = old + rng.normal(0, 0.1, 11)
+    sd2 = warm_start.pose_surgery(sd, old, new)
+    arr = lambda d: {k: v.numpy() for k, v in d.items()}   # noqa: E731
+    q, last = old + rng.normal(0, 0.1, 11), rng.normal(0, 0.2, 11)
+    obs_old = np.concatenate([rng.normal(0, 1, 6), q - old, rng.normal(0, 1, 11), last, [0.1, 0, 0]])
+    a_old = warm_start.forward(arr(sd), obs_old[None])[0]
+    obs_new = obs_old.copy()
+    obs_new[warm_start.OBS_JOINT_POS] = q - new
+    obs_new[warm_start.OBS_LAST_ACTION] = last - (new - old)
+    a_new = warm_start.forward(arr(sd2), obs_new[None])[0]
+    assert np.allclose(old + a_old, new + a_new, atol=1e-9)
+
+
+def test_the_v16_plant_and_its_stand():
+    """v16: its own model and CPU config, v14's servos and structure; trunk_z follows the model and the pose (v14's TRUNK_Z)."""
+    pl, base = v14_robot.plant("v16"), v14_robot.plant("measured")
+    assert pl.model_dir.name == "robot_v16_flat" and pl.run_cfg == "configs/robot_v16_md_p8000.yaml"
+    assert pl.structure == base.structure and v14_robot.servo_table(pl.servo_cfg) == v14_robot.servo_table(base.servo_cfg)
+    assert v14_robot.trunk_z("measured") == pytest.approx(v14_robot.TRUNK_Z, abs=5e-4)
+    assert v14_robot.trunk_z(pl) == pytest.approx(v14_robot.TRUNK_Z + 0.002, abs=5e-4)     # v16's hip yaw link is 2 mm taller
+    pose = dict(v14_robot.DEFAULT_POSE, left_knee=-1.5, right_knee=1.5)
+    moved = v14_robot.with_pose(pl, pose)
+    assert moved.pose == pose and v14_robot.trunk_z(moved) > v14_robot.trunk_z(pl)
+    table = v14_robot._composite(mujoco.MjModel.from_xml_path(str(pl.model_dir / "robot.xml")), True, pl.measured)
+    assert sum(r[0] for r in table.values()) == pytest.approx(pl.measured["total_mass"], abs=1e-6)
+    assert table["neck"][0] == pytest.approx(pl.measured["head"]["mass"], abs=1e-6)
+    m = mujoco.MjModel.from_xml_path(str(pl.model_dir / "robot.xml"))
+    assert mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "trunk_battery") >= 0      # the export has it again (v16)
+    assert [m.body(b).name for b in range(m.nbody)].count("mouth_up") == 1            # the head-yaw copy is hidden in the export
+
+
+def test_the_v17_plant():
+    """v17 (2026-12-10): its own model (the board one welded body, no trunk shell) and CPU config, v16's servos, structure and head;
+    zeros drawn +-1 deg; the measured body's total mass is what the composite carries."""
+    pl, v16 = v14_robot.plant("v17"), v14_robot.plant("v16")
+    assert pl.model_dir.name == "robot_v17_flat" and pl.run_cfg == "configs/robot_v17_md_p8000.yaml" and dict(pl.gains)["p"] == 8000
+    assert pl.structure == v16.structure and v14_robot.servo_table(pl.servo_cfg) == v14_robot.servo_table(v16.servo_cfg)
+    assert pl.measured["head"] == v16.measured["head"]
+    cfg = yaml.safe_load((REPO / pl.run_cfg).read_text())
+    assert cfg["sensors"]["joint_offset"] == pytest.approx(np.radians(1.0), abs=1e-3)
+    m = mujoco.MjModel.from_xml_path(str(pl.model_dir / "robot.xml"))
+    names = [m.body(b).name for b in range(m.nbody)]
+    assert "trunk_board" in names and "trunk_shell" not in names and "trunk_bat_shell" in names
+    assert not any(n.startswith("trunk_board") and n != "trunk_board" for n in names)
+    assert m.body_mass[m.body("trunk_board").id] == pytest.approx(0.014, abs=1e-6)
+    assert m.body_mass[m.body("trunk_battery").id] == pytest.approx(0.060, abs=1e-6)          # with its protection board (user)
+    table = v14_robot._composite(m, True, pl.measured)
+    assert sum(r[0] for r in table.values()) == pytest.approx(pl.measured["total_mass"], abs=1e-6)
+    assert v14_robot.trunk_z(pl) == pytest.approx(v14_robot.trunk_z(v16), abs=5e-4)          # same legs
+
+
+@pytest.mark.parametrize("bad", [["--encoder-bias-deg", "-1"], ["--encoder-bias-deg", "nan"], ["--trunk-mass-scale", "1.2", "0.8"],
+                                 ["--trunk-mass-scale", "0", "1.1"], ["--trunk-mass-scale", "0.8", "inf"]])
+def test_train_md_refuses_a_bad_encoder_bias(bad):
+    r = subprocess.run([sys.executable, str(REPO / "scripts" / "md_ft" / "train_md.py"), "t", "--scratch", "--task", "sitstand", *bad],
+                       capture_output=True, text=True, cwd=REPO)
+    assert r.returncode == 2 and "error" in r.stderr
+
+
+def test_the_cpu_env_acts_around_the_policys_pose():
+    """task.default_pose replaces the gait's crouch (eval_md passes the policy's meta pose; Runner refuses a mismatch)."""
+    import eval_md
+    from ostrbot.walk_env import BipedRefWalkEnv
+    pose = [v14_robot.DEFAULT_POSE[j] for j in warm_start.JOINTS]
+    pose[3] -= 0.1
+    pose[8] += 0.1
+    env = BipedRefWalkEnv(eval_md.base_cfg((1.0, "configs/robot_v16_md_p8000.yaml", pose)), randomize=False)
+    assert np.allclose(env.default, pose) and np.allclose(env.gait.crouch, pose)
+    class P:
+        meta = {"default_pose": [v14_robot.DEFAULT_POSE[j] for j in warm_start.JOINTS]}
+    with pytest.raises(ValueError):
+        eval_md.Runner(env, P())
+
+
+@pytest.mark.parametrize("bad", [["--torque-scale", "1.0", "0.6"], ["--torque-scale", "0", "1"], ["--ramp-prone", "1.5"],
+                                 ["--backdrive-weight", "-1"], ["--still-weight", "nan"]])
+def test_train_md_refuses_bad_round4_options(bad):
+    """2026-12-01 (v16_quiet): torque range, propped-up start share and the new costs are checked before anything is built."""
+    r = subprocess.run([sys.executable, str(REPO / "scripts" / "md_ft" / "train_md.py"), "t", "--scratch", "--task", "sitstand", *bad],
+                       capture_output=True, text=True, cwd=REPO)
+    assert r.returncode == 2 and "error" in r.stderr
+
+
+MJLAB_PY = Path.home() / ".cache" / "ostrbot-mjlab" / "bin" / "python"
+REWARD_PARAMS = """
+import json, sys
+import mjlab_microduck.tasks  # noqa: F401
+import v14_env
+kw = json.loads(sys.argv[1])
+r = v14_env.make_v14_env_cfg(plant="v16_16", **kw).rewards
+print(json.dumps({"air": [r["air_time"].params["threshold_min"], r["air_time"].params["threshold_max"]],
+                  "clear": r["foot_clearance"].params["target_height"], "swing": r["foot_swing_height"].params["target_height"]}))
+"""
+
+
+def reward_params(**kw) -> dict:
+    r = subprocess.run([str(MJLAB_PY), "-c", REWARD_PARAMS, json.dumps(kw)], capture_output=True, text=True, cwd=REPO,
+                       env={**os.environ, "PYTHONPATH": str(REPO / "scripts" / "md_ft")})
+    assert r.returncode == 0, r.stderr[-2000:]
+    return json.loads(r.stdout.strip().splitlines()[-1])
+
+
+def train_md_refuses(*args) -> bool:
+    r = subprocess.run([sys.executable, str(REPO / "scripts" / "md_ft" / "train_md.py"), "t", "--init", "x.pt", *args],
+                       capture_output=True, text=True, cwd=REPO)
+    return r.returncode == 2 and "error" in r.stderr
+
+
+@pytest.mark.skipif(not MJLAB_PY.exists(), reason="needs the mjlab environment (~/.cache/ostrbot-mjlab)")
+def test_air_max_sets_the_air_time_window_top_and_defaults_to_microducks():
+    """2026-12-08 short-step line: --air-max is air_time's threshold_max; without it the window stays microduck's 0.300 s."""
+    assert reward_params(air_min=0.08)["air"] == [0.08, 0.3]
+    assert reward_params(air_min=0.06, air_max=0.16)["air"] == [0.06, 0.16]
+    assert train_md_refuses("--air-min", "0.08", "--air-max", "0.08") and train_md_refuses("--air-max", "nan")
+    assert train_md_refuses("--task", "sitstand", "--air-max", "0.2")
+
+
+@pytest.mark.skipif(not MJLAB_PY.exists(), reason="needs the mjlab environment (~/.cache/ostrbot-mjlab)")
+def test_foot_height_sets_both_lift_targets_and_defaults_to_microducks():
+    """2026-12-08: --foot-height is foot_clearance's and foot_swing_height's target_height; without it both stay 0.02 m."""
+    d = reward_params()
+    assert (d["clear"], d["swing"]) == (0.02, 0.02)
+    d = reward_params(foot_height=0.012)
+    assert (d["clear"], d["swing"]) == (0.012, 0.012)
+    assert train_md_refuses("--foot-height", "0") and train_md_refuses("--foot-height", "-0.01")
+
+
+def test_output_scale_scales_the_whole_action_and_is_refused_out_of_range():
+    """2026-12-08 gain line: warm_start.scale_output gives k x the old actor's action for any observation (what the CPU screen's
+    ACT_SCALE does outside the network); train_md --output-scale refuses 0, negatives, > 2, nan and a start without a checkpoint."""
+    import torch
+    rng = np.random.default_rng(2)
+    sd = {"obs_normalizer._mean": torch.tensor(rng.normal(0, 0.3, (1, 42))), "obs_normalizer._std": torch.tensor(rng.uniform(0.2, 1.0, (1, 42)))}
+    for k, (o, i) in {0: (64, 42), 2: (32, 64), 4: (16, 32), 6: (11, 16)}.items():
+        sd[f"mlp.{k}.weight"] = torch.tensor(rng.normal(0, 0.3, (o, i)))
+        sd[f"mlp.{k}.bias"] = torch.tensor(rng.normal(0, 0.1, o))
+    sd2 = warm_start.scale_output(sd, 0.5)
+    arr = lambda d: {k: v.numpy() for k, v in d.items()}   # noqa: E731
+    obs = rng.normal(0, 1, (5, 42))
+    assert np.allclose(warm_start.forward(arr(sd2), obs), 0.5 * warm_start.forward(arr(sd), obs), atol=1e-12)
+    assert torch.equal(sd["mlp.6.bias"], sd2["mlp.6.bias"] * 2) and torch.equal(sd["obs_normalizer._mean"], sd2["obs_normalizer._mean"])
+    for bad in ("0", "-0.5", "2.5", "nan"):
+        assert train_md_refuses("--output-scale", bad)
+    r = subprocess.run([sys.executable, str(REPO / "scripts" / "md_ft" / "train_md.py"), "t", "--onnx", "x.onnx", "--output-scale", "0.5"],
+                       capture_output=True, text=True, cwd=REPO)
+    assert r.returncode == 2 and "--output-scale" in r.stderr
