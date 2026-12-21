@@ -42,7 +42,7 @@
 <!-- servos -->
 <rect class="box" x="790" y="90" width="300" height="230" rx="10"/>
 <text x="806" y="116" class="t">EM-2030 总线舵机 × 15</text>
-<text x="806" y="138" class="n">MX1.25-3P 串接，顺序不限</text>
+<text x="806" y="138" class="n">分三路，每路 MX1.25-3P 串接，路内顺序不限</text>
 <text x="806" y="166">左腿  11 髋yaw · 12 髋roll · 13 髋pitch</text>
 <text x="806" y="186">        14 膝 · 15 踝</text>
 <text x="806" y="212">右腿  21 髋yaw · 22 髋roll · 23 髋pitch</text>
@@ -73,8 +73,16 @@
 <text x="392" y="526" fill="#2471a3" text-anchor="end">GPIO18 (RX) ← MCU 口</text>
 <text x="448" y="172" class="n" fill="#2471a3" text-anchor="end">MCU 口</text>
 
-<path class="bus" d="M580 264 V345 H940 V322" marker-end="url(#a)"/>
-<text x="700" y="338" fill="#117a65">TTL-Bus 口（G V1 S）</text>
+<path class="bus" d="M580 264 V340 H755 V161 H786" marker-end="url(#a)"/>
+<path class="bus" d="M755 207 H786" marker-end="url(#a)"/>
+<path class="bus" d="M755 253 H786" marker-end="url(#a)"/>
+<circle cx="755" cy="207" r="4.5" fill="#117a65"/>
+<circle cx="755" cy="253" r="4.5" fill="#117a65"/>
+<rect x="743" y="328" width="24" height="24" rx="3" fill="#333"/>
+<text x="590" y="331" fill="#117a65">TTL-Bus 口（G V1 S）</text>
+<text x="776" y="346" class="t" fill="#117a65">一分三转接线</text>
+<text x="776" y="365" class="n">5264-3P → 3 × MX1.25-3P，同功能并接：</text>
+<text x="776" y="381" class="n">G→1 GND · V1→2 VCC · S→3 信号</text>
 
 <path class="spi" d="M612 475 H876" marker-end="url(#a)"/>
 <text x="660" y="448" fill="#7d3c98">SPI</text>

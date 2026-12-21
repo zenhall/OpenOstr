@@ -13,4 +13,5 @@
 - **microduck-policies**（Pollen Robotics，Apache-2.0）：`alpha_walking.onnx` 是本项目微调的起点，
   由 `scripts/setup_train.sh` 从 https://huggingface.co/pollen-robotics/microduck-policies 下载。
   `policies/md_v14_w1/` 是在它的权重上微调得到的衍生作品，按 Apache-2.0 发布，保留本说明。
+- **EM-2030 舵机规格书**（`hardware/datasheets/EM-2030-datasheet-zh.pdf`）：舵机厂商的资料，版权归原厂，不适用本仓库的许可证，放在这里只为方便复刻时查线序和参数。原厂在线版见 https://wiki.xgorobot.com/kb/common-resources/res_zh_servo_em3 。
 - **mjlab**、**rsl_rl**、**MuJoCo / MuJoCo Warp**、**BAM（better-actuator-models, Rhoban）**：作为依赖安装，各自许可证见其项目。
